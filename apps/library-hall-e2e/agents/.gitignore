@@ -1,3 +1,4 @@
-# Run output and the replay cache.
-.e2e/
+# Run output. The replay cache is committed so later runs replay recorded steps without a model.
+.e2e/*
+!.e2e/cache/
 out-tsc

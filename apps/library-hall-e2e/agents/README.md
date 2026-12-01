@@ -25,12 +25,13 @@ keep it in `apps/library-hall-e2e/.env.local` (gitignored); Nx loads that file f
 targets. These targets are separate from `e2e`, so `nx affected -t e2e` and CI never run them.
 `E2E_MODEL` overrides the model, which defaults to `claude-sonnet-5-5`.
 
-`E2E_EXECUTOR=claude-code` runs `agent.act` and `agent.assert` on the local Claude Code login
-instead, with no key. `waitFor` and `extract` need a model, so only tests without them run
-that way, such as `tests/search.e2e.ts`:
+Without `ANTHROPIC_API_KEY`, `agent.act` and `agent.assert` run on the local Claude Code login
+instead, so no key is needed. `waitFor` and `extract` need a model, so only tests without them run
+that way, such as `tests/search.e2e.ts`. `E2E_EXECUTOR=claude-code` or `E2E_EXECUTOR=api` picks
+one explicitly.
 
 ```bash
-cd apps/library-hall-e2e/agents && E2E_EXECUTOR=claude-code ../node_modules/.bin/e2e run tests/search.e2e.ts
+cd apps/library-hall-e2e/agents && ../node_modules/.bin/e2e run tests/search.e2e.ts
 ```
 
 ```bash
@@ -41,7 +42,10 @@ cd apps/library-hall-e2e/agents && pnpm exec e2e run --headed     # watch it
 ```
 
 Verified `agent.act` steps are recorded in `.e2e/cache/` and replay later without a model
-call. Assertions always run live. Each run prints its tokens and cost.
+call. The cache is committed, since the hall suite's data is fictional: commit the changed cache
+files after a run that records or heals a step, and use `e2e run --strict-cache` to fail a step
+whose recording no longer matches instead of handing it to the model. The live suite keeps its
+cache off. Assertions always run live. Each run prints its tokens and cost.
 
 ## Not in CI
 
