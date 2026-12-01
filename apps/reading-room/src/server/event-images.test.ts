@@ -10,6 +10,15 @@ import {
   withPageImages,
 } from './event-images.js';
 
+/** `Promise.withResolvers`, which the ES2022 lib this app compiles against does not declare. */
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 vi.mock('node:dns/promises', () => ({
   // Every test name is public, except one pointed at the home network.
   lookup: (host: string) =>
@@ -173,7 +182,7 @@ describe('withPageImages', () => {
 
   it('gives a site no pictures until all its pages are read, so a logo is never shown early', async () => {
     const logo = 'https://gov.test/logo.png';
-    const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+    const { promise: gate, resolve: release } = deferred();
     const fetcher = (async (input: string | URL | Request) => {
       const url = String(input);
       if (url !== 'https://gov.test/1') await gate;
@@ -197,7 +206,7 @@ describe('withPageImages', () => {
   it('keeps a site’s pictures while its pages are read again', async () => {
     const week = 7 * 24 * 3_600_000;
     let hold = false;
-    const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+    const { promise: gate, resolve: release } = deferred();
     const fetcher = (async (input: string | URL | Request) => {
       if (hold) await gate;
       return new Response(page(`${String(input)}.jpg`));
