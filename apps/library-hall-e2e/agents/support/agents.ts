@@ -4,8 +4,8 @@ import type { E2EConfig } from 'e2e';
 
 /**
  * Without `ANTHROPIC_API_KEY`, the steps run on the local Claude Code login, so a run on a
- * personal machine needs no key; `waitFor` and `extract` are unavailable there because they
- * need a model. With the key, model calls go straight to Anthropic. `E2E_EXECUTOR=claude-code`
+ * personal machine needs no key; Claude Code answers `waitFor` and `extract` in a second
+ * session with no tools. With the key, model calls go straight to Anthropic. `E2E_EXECUTOR=claude-code`
  * or `=api` picks one explicitly.
  */
 const model = anthropic(process.env['E2E_MODEL'] ?? 'claude-sonnet-5-5');

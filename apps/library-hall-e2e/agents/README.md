@@ -25,13 +25,13 @@ keep it in `apps/library-hall-e2e/.env.local` (gitignored); Nx loads that file f
 targets. These targets are separate from `e2e`, so `nx affected -t e2e` and CI never run them.
 `E2E_MODEL` overrides the model, which defaults to `claude-sonnet-5-5`.
 
-Without `ANTHROPIC_API_KEY`, `agent.act` and `agent.assert` run on the local Claude Code login
-instead, so no key is needed. `waitFor` and `extract` need a model, so only tests without them run
-that way, such as `tests/search.e2e.ts`. `E2E_EXECUTOR=claude-code` or `E2E_EXECUTOR=api` picks
-one explicitly.
+Without `ANTHROPIC_API_KEY`, every agent step runs on the local Claude Code login instead, so no
+key is needed. `waitFor` and `extract` go to a second Claude Code session with no tools
+(`@e2e-dev/acp` 0.1.5 and later). `E2E_EXECUTOR=claude-code` or `E2E_EXECUTOR=api` picks one
+explicitly.
 
 ```bash
-cd apps/library-hall-e2e/agents && ../node_modules/.bin/e2e run tests/search.e2e.ts
+cd apps/library-hall-e2e/agents && ../node_modules/.bin/e2e run
 ```
 
 ```bash
