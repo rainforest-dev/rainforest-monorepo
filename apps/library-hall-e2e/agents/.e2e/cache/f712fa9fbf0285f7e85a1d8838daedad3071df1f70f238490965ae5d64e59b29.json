@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-02T03:40:40.210Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap button \"回到大廳\"",
+        "target": {
+          "role": "button",
+          "name": "回到大廳"
+        }
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/hall.e2e.ts::the%20hall::opens%20a%20topic%20bookcase%20that%20holds%20several%20collections%2C%20and%20comes%20back",
+      "targetId": "hall",
+      "instructionDigest": "a8516806d0728043ae06a0088a85620829f9f07613058526873e99d455b20fa6",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "Tapped 回到大廳; the app returned to the hall at path / with the 分櫃方式 controls, bookcase list (sea 4 件 etc.) and the camera buttons.",
+    "startPath": "/?case=topics-topic-sea",
+    "endPath": "/",
+    "endAnchors": [
+      {
+        "role": "button",
+        "name": "依主題",
+        "states": ["pressed"]
+      },
+      {
+        "role": "button",
+        "name": "依作者／來源"
+      },
+      {
+        "role": "button",
+        "name": "依時間"
+      },
+      {
+        "role": "button",
+        "name": "依館藏"
+      },
+      {
+        "text": "切換時書會飛到新書櫃"
+      },
+      {
+        "role": "link",
+        "name": "以清單瀏覽"
+      },
+      {
+        "role": "heading",
+        "name": "雜誌架"
+      },
+      {
+        "text": "0 場"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "button",
+        "name": "回到大廳"
+      },
+      {
+        "role": "heading",
+        "name": "sea"
+      },
+      {
+        "text": "繪製"
+      },
+      {
+        "text": "three.js · TSL · WebGL2"
+      },
+      {
+        "role": "listbox",
+        "name": "書牆"
+      },
+      {
+        "role": "region",
+        "name": "sea書櫃"
+      },
+      {
+        "role": "combobox",
+        "name": "繪製方式"
+      }
+    ],
+    "endWaitMs": 17722,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "a593e22d26f31524a3c5b6e505ddfa995ed381cb63be50f77b4ac3b3b8b384ee",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "63f72749f5b34e4643403a01ddf97279dc13ddaafeb23685a32fb2a804511cb9"
+    }
+  }
+}

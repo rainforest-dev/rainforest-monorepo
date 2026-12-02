@@ -15,7 +15,11 @@ const viaClaudeCode =
   (executor !== 'api' && !process.env['ANTHROPIC_API_KEY']);
 const runner = (system?: string) =>
   viaClaudeCode
-    ? { executor: claudeCode({ model: 'sonnet', ...(system && { system }) }) }
+    ? {
+        executor: claudeCode({ model: 'sonnet', ...(system && { system }) }),
+        // A Claude Code turn takes 7-8 s, so the default 30 s fits only four looks at a screenshot.
+        judgmentTimeout: 90_000,
+      }
     : { model, ...(system && { system }) };
 
 /** Words every model call reads, judges included. */

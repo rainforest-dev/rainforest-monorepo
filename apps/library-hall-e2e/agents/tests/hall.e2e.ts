@@ -116,7 +116,9 @@ describe('the hall', { tags: ['hall'] }, () => {
 
   test('searches every collection at once', async ({ app, agent }) => {
     await app.open('/');
-    await agent.act('search the whole library for "tide"');
+    await agent.act(
+      'type "tide" into the library-wide search box (搜尋整座圖書館) and stop at the list of suggestions, without pressing Enter or opening a result',
+    );
     await agent.waitFor(
       'the results include the book Copper Tides and the knowledge base page Tide Tables',
     );
