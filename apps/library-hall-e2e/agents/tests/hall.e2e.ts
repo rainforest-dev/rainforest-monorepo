@@ -9,7 +9,8 @@ describe('the hall', { tags: ['hall'] }, () => {
     await app.open('/');
     await expect(screen.getByRole('button', '視角向右轉')).toBeVisible();
     await expect(screen.getByRole('button', '依主題')).toBeVisible();
-    await agent.assert(
+    // A screenshot judgment: Claude Code (`@e2e-dev/acp`) reads screenshots in `waitFor`, not `assert`.
+    await agent.waitFor(
       'the hall shows one signed wing named 主題, and its sign says 1 件沒有主題',
       { vision: true },
     );
@@ -47,7 +48,8 @@ describe('the hall', { tags: ['hall'] }, () => {
     await app.open('/');
     await expect(screen.getByRole('button', '視角向右轉')).toBeVisible();
     await agent.act('turn the view to the right');
-    await agent.assert(
+    // A screenshot judgment: Claude Code (`@e2e-dev/acp`) reads screenshots in `waitFor`, not `assert`.
+    await agent.waitFor(
       'the room is seen from a different angle than straight down the entrance',
       { vision: true },
     );
@@ -99,7 +101,8 @@ describe('the hall', { tags: ['hall'] }, () => {
   }) => {
     await app.open('/?hallTime=14:00');
     await expect(screen.getByRole('button', '視角向右轉')).toBeVisible();
-    await agent.assert(
+    // A screenshot judgment: Claude Code (`@e2e-dev/acp`) reads screenshots in `waitFor`, not `assert`.
+    await agent.waitFor(
       'a small label in the top-left corner of the hall reads 台北 14:00 · 雷雨 24°C',
       { vision: true },
     );

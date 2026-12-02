@@ -17,9 +17,12 @@ describe('searching the library', { tags: ['search'] }, () => {
     screen,
   }) => {
     await app.open('/');
-    await agent.act('search the whole library for {query}', {
-      params: { query: 'an' },
-    });
+    await agent.act(
+      'type {query} into the library-wide search box (搜尋整座圖書館) and stop at the list of suggestions, without pressing Enter or opening a result',
+      {
+        params: { query: 'an' },
+      },
+    );
 
     await expect(screen.getByRole('option')).toHaveCount(2);
     await expect(
