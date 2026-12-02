@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-02T03:40:40.203Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tapAt",
+        "summary": "tap the point (292, 350) on node \"圖書館大廳。用 W A S D 或方向鍵走路，點地板或書櫃走過去；拖曳畫面或按…\" in \"依主題\"",
+        "point": {
+          "x": 292,
+          "y": 350
+        },
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "within": {
+          "target": {
+            "name": "圖書館大廳。用 W A S D 或方向鍵走路，點地板或書櫃走過去；拖曳畫面或按 Q、E 轉視角，捏合，或點進大廳後用滾輪，可以拉近拉遠。",
+            "within": "依主題"
+          },
+          "fx": 0.2175,
+          "fy": 0.3654
+        }
+      },
+      {
+        "name": "tapAt",
+        "summary": "tap the point (508, 392) on node \"圖書館大廳。用 W A S D 或方向鍵走路，點地板或書櫃走過去；拖曳畫面或按…\" in \"依主題\"",
+        "point": {
+          "x": 508,
+          "y": 392
+        },
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "within": {
+          "target": {
+            "name": "圖書館大廳。用 W A S D 或方向鍵走路，點地板或書櫃走過去；拖曳畫面或按 Q、E 轉視角，捏合，或點進大廳後用滾輪，可以拉近拉遠。",
+            "within": "依主題"
+          },
+          "fx": 0.3929,
+          "fy": 0.4327
+        }
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/hall.e2e.ts::the%20hall::opens%20a%20topic%20bookcase%20that%20holds%20several%20collections%2C%20and%20comes%20back",
+      "targetId": "hall",
+      "instructionDigest": "c22bf26a963a685d590e245d60a933c66393d36b65d957746ff86ab9d4b63894",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "Clicked the \"sea\" bookcase in the 3D room. The URL is now /?case=topics-topic-sea, showing the \"sea\" bookcase view (4 items) with a back-to-hall button. The book wall was still loading skeletons.",
+    "startPath": "/",
+    "endPath": "/?case=topics-topic-sea",
+    "endAnchors": [
+      {
+        "role": "button",
+        "name": "回到大廳"
+      },
+      {
+        "role": "heading",
+        "name": "sea"
+      },
+      {
+        "text": "繪製"
+      },
+      {
+        "text": "three.js · TSL · WebGL2"
+      },
+      {
+        "role": "listbox",
+        "name": "書牆"
+      },
+      {
+        "role": "region",
+        "name": "sea書櫃"
+      },
+      {
+        "role": "combobox",
+        "name": "繪製方式"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "button",
+        "name": "依主題",
+        "states": ["pressed"]
+      },
+      {
+        "role": "button",
+        "name": "依作者／來源"
+      },
+      {
+        "role": "button",
+        "name": "依時間"
+      },
+      {
+        "role": "button",
+        "name": "依館藏"
+      },
+      {
+        "text": "切換時書會飛到新書櫃"
+      },
+      {
+        "role": "link",
+        "name": "以清單瀏覽"
+      },
+      {
+        "role": "heading",
+        "name": "雜誌架"
+      },
+      {
+        "text": "0 場"
+      }
+    ],
+    "endWaitMs": 16809,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "a593e22d26f31524a3c5b6e505ddfa995ed381cb63be50f77b4ac3b3b8b384ee",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "63f72749f5b34e4643403a01ddf97279dc13ddaafeb23685a32fb2a804511cb9"
+    }
+  }
+}

@@ -28,6 +28,9 @@ const config: E2EConfig = {
   ],
   tests: ['tests/**/*.e2e.ts'],
   agents,
+  // Several WebGL pages at once starved each other on the mini (CPU near 300%) and a locator read
+  // timed out after a passing replay.
+  workers: 1,
   cache: { mode: 'read-write' },
   reporters: ['list'],
 };

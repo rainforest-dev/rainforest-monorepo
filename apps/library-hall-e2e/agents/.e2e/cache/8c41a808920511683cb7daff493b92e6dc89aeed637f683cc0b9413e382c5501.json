@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-02T03:36:56.226Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "type",
+        "summary": "type \"an\" into combobox \"搜尋整座圖書館\"",
+        "target": {
+          "role": "combobox",
+          "name": "搜尋整座圖書館",
+          "placeholder": "搜尋書、筆記本、文章、知識庫"
+        },
+        "value": "an"
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/search.e2e.ts::searching%20the%20library::merges%20books%20and%20notebooks%20into%20one%20result%20list",
+      "targetId": "hall",
+      "instructionDigest": "d12d18433671a540e98567fa6b7daeff39037d3681da79fa997c4c5ad800b440",
+      "paramsDigest": "797e2a84215eb29a164dce7b45b5ce5230d980dbccec9502c81f0a21677a3851",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "Typed \"an\" into the search box. The suggestions listbox (搜尋結果) is open and lists 書 Lantern Weather and 筆記本 Garden Plans 2026-09. It also shows per-collection search links. I didn't press Enter or open a result.",
+    "startPath": "/",
+    "endPath": "/",
+    "endAnchors": [
+      {
+        "role": "combobox",
+        "name": "搜尋整座圖書館",
+        "placeholder": "搜尋書、筆記本、文章、知識庫",
+        "value": "an",
+        "states": ["expanded"]
+      },
+      {
+        "role": "image",
+        "name": "書"
+      },
+      {
+        "text": "Lantern Weather"
+      },
+      {
+        "role": "image",
+        "name": "筆記本"
+      },
+      {
+        "text": "Garden Plans 2026-09"
+      },
+      {
+        "role": "link",
+        "name": "在書裡搜尋"
+      },
+      {
+        "role": "link",
+        "name": "在筆記本裡搜尋"
+      },
+      {
+        "role": "button",
+        "name": "視角向左轉"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "combobox",
+        "name": "搜尋整座圖書館",
+        "placeholder": "搜尋書、筆記本、文章、知識庫"
+      }
+    ],
+    "endWaitMs": 20621,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "a593e22d26f31524a3c5b6e505ddfa995ed381cb63be50f77b4ac3b3b8b384ee",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "63f72749f5b34e4643403a01ddf97279dc13ddaafeb23685a32fb2a804511cb9"
+    }
+  }
+}

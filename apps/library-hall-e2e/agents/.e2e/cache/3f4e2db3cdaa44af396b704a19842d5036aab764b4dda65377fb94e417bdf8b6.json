@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-02T03:37:33.369Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap button \"切換成英文\"",
+        "target": {
+          "role": "button",
+          "name": "切換成英文"
+        }
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/search.e2e.ts::searching%20the%20library::switches%20the%20hall%20to%20English",
+      "targetId": "hall",
+      "instructionDigest": "f975cdce0670b4ef4faae78683b50e02534a3117b7256a66289a0c99e1bddaa8",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "Tapped the EN button. The library UI now reads in English (Rainforest Library, Hall/Books/Notebooks nav, \"Sort bookcases\"), and the button now offers \"Switch to Chinese\".",
+    "startPath": "/",
+    "endPath": "/",
+    "endAnchors": [
+      {
+        "role": "link",
+        "name": "Rainforest Library"
+      },
+      {
+        "role": "link",
+        "name": "Hall"
+      },
+      {
+        "role": "link",
+        "name": "Books"
+      },
+      {
+        "role": "link",
+        "name": "Notebooks"
+      },
+      {
+        "role": "link",
+        "name": "Rack"
+      },
+      {
+        "role": "link",
+        "name": "Magazines"
+      },
+      {
+        "role": "link",
+        "name": "Knowledge"
+      },
+      {
+        "text": "Search the whole library"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "link",
+        "name": "Rainforest 圖書館"
+      },
+      {
+        "role": "link",
+        "name": "大廳"
+      },
+      {
+        "role": "link",
+        "name": "書"
+      },
+      {
+        "role": "link",
+        "name": "筆記本"
+      },
+      {
+        "role": "link",
+        "name": "報架"
+      },
+      {
+        "role": "link",
+        "name": "雜誌架"
+      },
+      {
+        "role": "link",
+        "name": "知識庫"
+      },
+      {
+        "text": "搜尋整座圖書館"
+      }
+    ],
+    "endWaitMs": 21503,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "a593e22d26f31524a3c5b6e505ddfa995ed381cb63be50f77b4ac3b3b8b384ee",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "63f72749f5b34e4643403a01ddf97279dc13ddaafeb23685a32fb2a804511cb9"
+    }
+  }
+}

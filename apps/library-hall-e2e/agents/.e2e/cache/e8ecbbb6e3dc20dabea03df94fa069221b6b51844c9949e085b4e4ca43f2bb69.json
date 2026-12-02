@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-02T03:41:31.953Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tapAt",
+        "summary": "tap the point (758, 358) on node \"圖書館大廳。用 W A S D 或方向鍵走路，點地板或書櫃走過去；拖曳畫面或按…\" in \"依主題\"",
+        "point": {
+          "x": 758,
+          "y": 358
+        },
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "within": {
+          "target": {
+            "name": "圖書館大廳。用 W A S D 或方向鍵走路，點地板或書櫃走過去；拖曳畫面或按 Q、E 轉視角，捏合，或點進大廳後用滾輪，可以拉近拉遠。",
+            "within": "依主題"
+          },
+          "fx": 0.5958,
+          "fy": 0.3782
+        }
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/hall.e2e.ts::the%20hall::files%20a%20notebook%20under%20the%20topic%20the%20topic%20map%20gives%20its%20tag",
+      "targetId": "hall",
+      "instructionDigest": "374d8d8dd9f8d346e5fe865d88b6743444f049b0c66cce590aba064539c3400f",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "Clicked the \"nature\" bookcase in the 3D room. The URL became /?case=topics-topic-nature and the avatar walked up to that bookcase. No separate open-panel was visible in the screenshot.",
+    "startPath": "/",
+    "endPath": "/?case=topics-topic-nature",
+    "endAnchors": [
+      {
+        "role": "button",
+        "name": "回到大廳"
+      },
+      {
+        "role": "heading",
+        "name": "nature"
+      },
+      {
+        "text": "繪製"
+      },
+      {
+        "text": "three.js · TSL · WebGL2"
+      },
+      {
+        "role": "listbox",
+        "name": "書牆"
+      },
+      {
+        "role": "region",
+        "name": "nature書櫃"
+      },
+      {
+        "role": "combobox",
+        "name": "繪製方式"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "button",
+        "name": "依主題",
+        "states": ["pressed"]
+      },
+      {
+        "role": "button",
+        "name": "依作者／來源"
+      },
+      {
+        "role": "button",
+        "name": "依時間"
+      },
+      {
+        "role": "button",
+        "name": "依館藏"
+      },
+      {
+        "text": "切換時書會飛到新書櫃"
+      },
+      {
+        "role": "link",
+        "name": "以清單瀏覽"
+      },
+      {
+        "role": "heading",
+        "name": "雜誌架"
+      },
+      {
+        "text": "0 場"
+      }
+    ],
+    "endWaitMs": 21659,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "a593e22d26f31524a3c5b6e505ddfa995ed381cb63be50f77b4ac3b3b8b384ee",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "63f72749f5b34e4643403a01ddf97279dc13ddaafeb23685a32fb2a804511cb9"
+    }
+  }
+}
