@@ -10,15 +10,13 @@ import type { E2EConfig } from 'e2e';
  */
 const model = anthropic(process.env['E2E_MODEL'] ?? 'claude-sonnet-5-5');
 const executor = process.env['E2E_EXECUTOR'];
-const viaClaudeCode =
+export const viaClaudeCode =
   executor === 'claude-code' ||
   (executor !== 'api' && !process.env['ANTHROPIC_API_KEY']);
 const runner = (system?: string) =>
   viaClaudeCode
     ? {
         executor: claudeCode({ model: 'sonnet', ...(system && { system }) }),
-        // A Claude Code turn takes 7-8 s, so the default 30 s fits only four looks at a screenshot.
-        judgmentTimeout: 90_000,
       }
     : { model, ...(system && { system }) };
 

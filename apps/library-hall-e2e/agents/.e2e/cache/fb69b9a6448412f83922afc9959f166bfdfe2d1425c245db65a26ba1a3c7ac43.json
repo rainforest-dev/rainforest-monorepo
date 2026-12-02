@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-02T04:04:13.117Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "type",
+        "summary": "type \"tide\" into combobox \"搜尋整座圖書館\"",
+        "target": {
+          "role": "combobox",
+          "name": "搜尋整座圖書館",
+          "placeholder": "搜尋書、筆記本、文章、知識庫"
+        },
+        "value": "tide"
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/hall.e2e.ts::the%20hall::searches%20every%20collection%20at%20once",
+      "targetId": "hall",
+      "instructionDigest": "89f24f3237d81827c64d50eb6b1d06f0085f6d70118f61a0f1e7d96dc625a333",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "Typed \"tide\" into the search box. The suggestion list (搜尋結果) now shows two results, 書 \"Copper Tides\" and 知識庫 \"Tide Tables\". It also shows links to search within 書 or 知識庫 only. I did not press Enter or open a result.",
+    "startPath": "/",
+    "endPath": "/",
+    "endAnchors": [
+      {
+        "role": "combobox",
+        "name": "搜尋整座圖書館",
+        "placeholder": "搜尋書、筆記本、文章、知識庫",
+        "value": "tide",
+        "states": ["expanded"]
+      },
+      {
+        "role": "image",
+        "name": "書"
+      },
+      {
+        "text": "Copper Tides"
+      },
+      {
+        "role": "image",
+        "name": "知識庫"
+      },
+      {
+        "text": "Tide Tables"
+      },
+      {
+        "role": "link",
+        "name": "在書裡搜尋"
+      },
+      {
+        "role": "link",
+        "name": "在知識庫裡搜尋"
+      },
+      {
+        "role": "listbox",
+        "name": "搜尋結果"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "combobox",
+        "name": "搜尋整座圖書館",
+        "placeholder": "搜尋書、筆記本、文章、知識庫"
+      }
+    ],
+    "endWaitMs": 19885,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "a593e22d26f31524a3c5b6e505ddfa995ed381cb63be50f77b4ac3b3b8b384ee",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "63f72749f5b34e4643403a01ddf97279dc13ddaafeb23685a32fb2a804511cb9"
+    }
+  }
+}

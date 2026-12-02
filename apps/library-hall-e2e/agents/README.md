@@ -27,7 +27,9 @@ targets. These targets are separate from `e2e`, so `nx affected -t e2e` and CI n
 
 Without `ANTHROPIC_API_KEY`, every agent step runs on the local Claude Code login instead, so no
 key is needed. `waitFor` and `extract` go to a second Claude Code session with no tools
-(`@e2e-dev/acp` 0.1.5 and later). `E2E_EXECUTOR=claude-code` or `E2E_EXECUTOR=api` picks one
+(`@e2e-dev/acp` 0.1.5 and later). Five hall tests that judge a screenshot of the 3D room
+(`inTheRoom` in `tests/hall.e2e.ts`) are skipped on that login: its judge kept answering "not
+yet" while the screenshot already showed the condition. They run with `ANTHROPIC_API_KEY`. `E2E_EXECUTOR=claude-code` or `E2E_EXECUTOR=api` picks one
 explicitly.
 
 ```bash
