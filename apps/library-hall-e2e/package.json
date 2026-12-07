@@ -61,13 +61,13 @@
     }
   },
   "devDependencies": {
-    "@agentclientprotocol/claude-agent-acp": "^0.113.0",
-    "@ai-sdk/anthropic": "^4.0.85",
+    "@agentclientprotocol/claude-agent-acp": "^0.115.0",
+    "@ai-sdk/anthropic": "^4.0.115",
     "@e2e-dev/acp": "^0.1.5",
-    "@e2e-dev/web": "^0.17.1",
-    "@playwright/test": "^1.63.0",
+    "@e2e-dev/web": "^0.17.2",
+    "@playwright/test": "^1.65.2",
     "@types/node": "catalog:",
-    "ai": "^7.0.148",
-    "e2e": "^0.26.0"
+    "ai": "^7.1.1",
+    "e2e": "^0.26.1"
   }
 }
