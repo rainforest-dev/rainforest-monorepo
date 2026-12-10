@@ -39,8 +39,12 @@ import {
 import { CALIBRE_NAMESPACE } from '@/locales';
 import type { BookDeliveryEvent, DeliveryPlatform } from '@/types';
 
+/** The platform whose row can also send the EPUB itself, not only log it. */
+const SENDABLE_PLATFORM = 'readwise-books';
+
 interface Props {
   bookId: number;
+  formats: string[];
   platforms: DeliveryPlatform[];
   events: BookDeliveryEvent[];
   headingAs: 'h2' | 'h3';
@@ -59,6 +63,7 @@ async function readError(res: Response, fallback: string): Promise<string> {
 
 export function DeliveryRows({
   bookId,
+  formats,
   platforms,
   events,
   headingAs: Heading,
@@ -82,6 +87,9 @@ export function DeliveryRows({
               bookId={bookId}
               platform={platform}
               latest={latest.get(platform.key) ?? null}
+              canSend={
+                platform.key === SENDABLE_PLATFORM && formats.includes('EPUB')
+              }
             />
           </Fragment>
         ))}
@@ -106,10 +114,12 @@ function DeliveryRow({
   bookId,
   platform,
   latest,
+  canSend,
 }: {
   bookId: number;
   platform: DeliveryPlatform;
   latest: BookDeliveryEvent | null;
+  canSend: boolean;
 }) {
   const router = useRouter();
   const fieldId = useId();
@@ -119,6 +129,29 @@ function DeliveryRow({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [refError, setRefError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  async function send() {
+    setSending(true);
+    try {
+      const res = await fetch(
+        `${BASE_PATH}/api/books/${bookId}/readwise-books`,
+        { method: 'POST' },
+      );
+      if (!res.ok)
+        throw new Error(await readError(res, t('deliveries.sendFailed')));
+      toast.success(t('deliveries.sent', { name: platform.name }));
+      router.refresh();
+    } catch (error) {
+      toast.error(
+        t('deliveries.failed', {
+          message: messageOf(error, t('errors.unexpected')),
+        }),
+      );
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function save() {
     const trimmedRef = externalRef.trim();
@@ -172,6 +205,17 @@ function DeliveryRow({
         </ItemTitle>
       </ItemContent>
       <ItemActions>
+        {canSend && (
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={sending}
+            onClick={() => void send()}
+          >
+            {sending && <Spinner data-icon="inline-start" />}
+            {latest ? t('deliveries.sendAgain') : t('deliveries.send')}
+          </Button>
+        )}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger render={<Button variant="outline" size="xs" />}>
             {latest ? t('deliveries.logAgain') : t('deliveries.markAdded')}

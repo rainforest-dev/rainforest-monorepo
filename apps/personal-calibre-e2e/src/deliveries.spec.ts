@@ -78,6 +78,28 @@ test.describe('deliveries', () => {
     await expect(pane(page).getByText(/History \(/)).toHaveCount(0);
   });
 
+  test('Readwise Books sends an EPUB, and says why when it cannot', async ({
+    page,
+  }) => {
+    await gotoLibrary(page, '/?book=41');
+    await row(page, 'readwise-books')
+      .getByRole('button', { name: 'Send EPUB' })
+      .click();
+    // The e2e server has no READWISE_TOKEN, so nothing leaves the machine.
+    await expect(
+      page.getByText('Delivery failed — READWISE_TOKEN is not set'),
+    ).toBeVisible();
+    await expect(row(page, 'readwise-books')).toContainText('Not added');
+  });
+
+  test('a book without an EPUB has no Send button', async ({ page }) => {
+    await gotoLibrary(page, '/?book=46');
+    await expect(row(page, 'readwise-books')).toContainText('Not added');
+    await expect(
+      row(page, 'readwise-books').getByRole('button', { name: 'Send EPUB' }),
+    ).toHaveCount(0);
+  });
+
   test('seeded deliveries show their date', async ({ page }) => {
     await gotoLibrary(page, '/?book=1');
     await expect(row(page, 'kobo')).toContainText('2026-09-01');

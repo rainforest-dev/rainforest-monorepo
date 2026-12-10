@@ -7,6 +7,7 @@ describe('platforms', () => {
     expect(platformAbbr('kobo')).toBe('KB');
     expect(platformAbbr('notebooklm')).toBe('NLM');
     expect(platformAbbr('readwise-reader')).toBe('RW');
+    expect(platformAbbr('readwise-books')).toBe('RB');
     expect(platformAbbr('pocketbook')).toBe('POC');
   });
 

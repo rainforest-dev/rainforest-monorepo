@@ -218,6 +218,7 @@ export function BookDetail({
 
       <DeliveryRows
         bookId={book.id}
+        formats={book.formats}
         platforms={platforms}
         events={events}
         headingAs={Section}
