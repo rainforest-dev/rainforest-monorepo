@@ -41,7 +41,6 @@ export function createLibraryI18n(
     // React escapes text it renders.
     interpolation: { escapeValue: false },
     returnNull: false,
-    showSupportNotice: false,
   });
   return instance;
 }
