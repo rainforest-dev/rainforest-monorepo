@@ -56,7 +56,7 @@
     }
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.6",
+    "@astrojs/node": "^11.1.15",
     "@astrojs/react": "^7.1.1",
     "@rainforest-dev/journal-kit": "workspace:*",
     "@rainforest-dev/mcp-kit": "workspace:*",
@@ -66,7 +66,7 @@
     "@rainforest-dev/web-ai": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-query": "5.104.1",
-    "astro": "^7.3.3",
+    "astro": "^7.4.14",
     "lucide-react": "^1.8.0",
     "react": "catalog:",
     "react-dom": "catalog:",

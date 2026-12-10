@@ -60,7 +60,7 @@
     }
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.6",
+    "@astrojs/node": "^11.1.15",
     "@astrojs/react": "^7.1.1",
     "@rainforest-dev/library-contract": "workspace:*",
     "@rainforest-dev/library-shell": "workspace:*",
@@ -68,7 +68,7 @@
     "@rainforest-dev/rainforest-ui": "workspace:*",
     "@rainforest-dev/search": "workspace:*",
     "@tailwindcss/vite": "catalog:",
-    "astro": "^7.3.3",
+    "astro": "^7.4.14",
     "lucide-react": "^1.8.0",
     "mdast-util-find-and-replace": "^3.0.2",
     "mdast-util-to-string": "^4.0.0",
