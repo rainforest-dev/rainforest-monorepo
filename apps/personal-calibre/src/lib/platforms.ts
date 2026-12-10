@@ -4,6 +4,7 @@ const ABBREVIATIONS: Record<string, string> = {
   kobo: 'KB',
   notebooklm: 'NLM',
   'readwise-reader': 'RW',
+  'readwise-books': 'RB',
 };
 
 export function platformAbbr(key: string): string {

@@ -6,5 +6,6 @@ export * from './library-query';
 export * from './notebook-app';
 export * from './prefs';
 export * from './queries';
+export * from './readwise-books';
 export * from './search';
 export * from './tags';

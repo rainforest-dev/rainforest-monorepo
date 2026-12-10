@@ -182,6 +182,10 @@ export const en: Translation<typeof zh> = {
     save: 'Save',
     deleteFailed: 'Failed to delete delivery event',
     remove: 'Remove {{name}} event',
+    send: 'Send EPUB',
+    sendAgain: 'Send again',
+    sent: 'Sent to {{name}}',
+    sendFailed: 'Failed to send the EPUB',
   },
   detail: {
     download: 'Download',

@@ -179,6 +179,10 @@ export const zh = {
     save: '儲存',
     deleteFailed: '無法刪除傳送紀錄',
     remove: '移除 {{name}} 的紀錄',
+    send: '傳送 EPUB',
+    sendAgain: '再傳一次',
+    sent: '已傳到 {{name}}',
+    sendFailed: '無法傳送 EPUB',
   },
   detail: {
     download: '下載',

@@ -139,6 +139,7 @@ function getAppDb(): AppDb {
       CREATE INDEX IF NOT EXISTS idx_book_deliveries_platform_id ON book_deliveries(platform_id);
       INSERT OR IGNORE INTO delivery_platforms (key, name) VALUES
         ('readwise-reader', 'Readwise Reader'),
+        ('readwise-books', 'Readwise Books'),
         ('notebooklm', 'NotebookLM');
       UPDATE book_deliveries SET added_at = datetime('now') WHERE added_at = 'CURRENT_TIMESTAMP';
     `);
