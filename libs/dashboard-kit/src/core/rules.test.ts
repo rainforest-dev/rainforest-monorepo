@@ -133,6 +133,14 @@ describe('planWithRules', () => {
     expect(applyOps(EMPTY, p.ops, [ITEMS]).ok).toBe(true);
   });
 
+  it('keeps a chart request that says everything to one card', () => {
+    for (const prompt of ['monthly trend of everything', '全部的每月趨勢']) {
+      expect(
+        added(prompt, prompt.startsWith('全') ? 'zh' : 'en'),
+      ).toMatchObject({ kind: 'trend' });
+    }
+  });
+
   it('counts with the dataset’s own measure when its rows are already counts', () => {
     const counted = {
       ...ITEMS,

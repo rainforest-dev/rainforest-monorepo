@@ -435,7 +435,14 @@ export function planWithRules(request: PlanRequest): Proposal {
     }
   }
 
-  if (has(text, WORDS.overview) && !mentionedField(text, datasets[0]!)) {
+  // "everything" or 全部 inside an ordinary chart request ("全部照片的每月紀錄") is not an ask
+  // for the whole starter board: only a request that names no field, chart kind or value is.
+  if (
+    has(text, WORDS.overview) &&
+    !mentionedField(text, datasets[0]!) &&
+    !pickKind(text) &&
+    !mentionedFilters(text, datasets[0]!, index).length
+  ) {
     const cards = starterCards(board, datasets, locale);
     let after: string | null | undefined = board.cards.at(-1)?.id;
     const ops: BoardOp[] = cards.map((card) => {
