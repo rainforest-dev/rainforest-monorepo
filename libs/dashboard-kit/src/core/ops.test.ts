@@ -123,6 +123,24 @@ describe('diffBoards', () => {
       diffBoards(board, after).cards.some((c) => c.change === 'moved'),
     ).toBe(true);
   });
+
+  it('marks only the card that moved, not the ones it passed', () => {
+    const three: Board = {
+      ...board,
+      cards: [
+        { ...stat, id: 'a' },
+        { ...stat, id: 'b' },
+        { ...stat, id: 'c' },
+      ],
+    };
+    const [a, b, c] = three.cards;
+    const diff = diffBoards(three, { ...three, cards: [b!, c!, a!] });
+    expect(diff.cards.map((x) => [x.card.id, x.change])).toEqual([
+      ['b', undefined],
+      ['c', undefined],
+      ['a', 'moved'],
+    ]);
+  });
 });
 
 describe('freshId', () => {

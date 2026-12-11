@@ -182,19 +182,42 @@ function stable(value: unknown): string {
   );
 }
 
+/** The ids that keep their relative order: the longest common subsequence of two orders. */
+function inPlace(a: readonly string[], b: readonly string[]): Set<string> {
+  const len = a.map(() => b.map(() => 0));
+  const at = (i: number, j: number) => len[i]?.[j] ?? 0;
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      len[i]![j] =
+        a[i] === b[j]
+          ? at(i + 1, j + 1) + 1
+          : Math.max(at(i + 1, j), at(i, j + 1));
+  const keep = new Set<string>();
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) {
+      keep.add(a[i]!);
+      i++;
+      j++;
+    } else if (at(i + 1, j) >= at(i, j + 1)) i++;
+    else j++;
+  }
+  return keep;
+}
+
 export function diffBoards(before: Board, after: Board): BoardDiff {
   const old = new Map(before.cards.map((c, i) => [c.id, { card: c, i }]));
   const kept = after.cards.filter((c) => old.has(c.id)).map((c) => c.id);
   const keptBefore = before.cards
     .filter((c) => kept.includes(c.id))
     .map((c) => c.id);
+  // Only the cards that left the common order moved; the ones they passed did not.
+  const stayed = inPlace(keptBefore, kept);
 
   const cards: BoardDiff['cards'] = after.cards.map((card) => {
     const prev = old.get(card.id);
     if (!prev) return { card, change: 'added' };
     if (stable(prev.card) !== stable(card)) return { card, change: 'changed' };
-    if (kept.indexOf(card.id) !== keptBefore.indexOf(card.id))
-      return { card, change: 'moved' };
+    if (!stayed.has(card.id)) return { card, change: 'moved' };
     return { card };
   });
 

@@ -42,6 +42,17 @@ describe('boardRows', () => {
       rows.find((r) => r['author'] === 'Alice' && r['kind'] === '文字'),
     ).toMatchObject({ events: 2, weekday: '星期五', month: '2025-11' });
     expect(JSON.stringify(rows)).not.toContain('secret');
+    for (const row of rows)
+      expect(Object.keys(row).sort()).toEqual([
+        'author',
+        'chat',
+        'events',
+        'kind',
+        'month',
+        'place',
+        'source',
+        'weekday',
+      ]);
   });
 
   it('reads the Taipei day from the offset, not the server clock', () => {
