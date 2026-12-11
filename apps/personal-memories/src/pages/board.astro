@@ -1,0 +1,30 @@
+---
+import MemoryBoard from '@/components/board/MemoryBoard.tsx';
+import EmptyState from '@/components/EmptyState.astro';
+import Layout from '@/layouts/Layout.astro';
+import { boardRows } from '@/lib/board.ts';
+import { getTimeline } from '@/lib/server';
+
+const state = await getTimeline();
+const rows = state.status === 'ready' ? boardRows(state.timeline.events) : [];
+---
+
+<Layout title="回憶看板" wide>
+  <h1 class="sr-only">回憶看板</h1>
+  <a
+    href="/"
+    class="text-muted-foreground hover:text-foreground mb-4 inline-block text-sm"
+  >
+    ← 回到年份
+  </a>
+  {
+    state.status === 'missing' ? (
+      <EmptyState path={state.path} />
+    ) : (
+      // No app bar here, so sticky columns start at the top of the viewport.
+      <div style="--library-top: 0rem">
+        <MemoryBoard client:only="react" rows={rows} />
+      </div>
+    )
+  }
+</Layout>
