@@ -17,8 +17,10 @@ const kindOf = (e: TimelineEvent): string =>
 
 /**
  * The timeline folded into counts for the board: one row per month, source, author, chat,
- * kind and weekday, carrying how many events fell there. No text, media or exact time leaves
- * the server, and a year of events becomes a few thousand rows the browser can regroup.
+ * kind, weekday and photo place, carrying how many events fell there. Message text, media and
+ * exact times stay on the server, but the names of people, chats and places do reach the
+ * browser (and the on-device model's prompt), so `/board` must stay behind the album's access
+ * gate like every other page. A year of events becomes a few thousand rows to regroup.
  */
 export function boardRows(events: readonly TimelineEvent[]): DataRow[] {
   const label = new Map(SOURCES.map((s) => [s.source, s.label]));
