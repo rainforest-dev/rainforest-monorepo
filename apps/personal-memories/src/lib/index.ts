@@ -1,4 +1,5 @@
 export * from './active-day.ts';
+export * from './board.ts';
 export * from './cover.ts';
 export * from './days.ts';
 export * from './diff.ts';

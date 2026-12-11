@@ -6,7 +6,7 @@ import {
 } from '@rainforest-dev/dashboard-kit';
 import { useMemo } from 'react';
 
-import { MEMORY_STARTER_BOARD, memoryDataset } from '@/lib/board.ts';
+import { MEMORY_STARTER_BOARD, memoryDataset } from '@/lib';
 
 const LABELS = {
   ...STUDIO_LABELS_ZH,
