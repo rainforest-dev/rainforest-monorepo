@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@rainforest-dev/rainforest-react/tailwind.css';
 @import '@rainforest-dev/library-shell/tailwind.css';
+@import '@rainforest-dev/dashboard-kit/tailwind.css';
 @import '@rainforest-dev/library-shell/view-transitions.css';
 
 /* Colour tokens, radius and light/dark switching come from the shared seed-driven

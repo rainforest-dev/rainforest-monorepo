@@ -1,3 +1,4 @@
+export * from './desk';
 export * from './hall';
 export * from './items';
 export * from './prefs';

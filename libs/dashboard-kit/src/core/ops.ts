@@ -169,6 +169,19 @@ export interface BoardDiff {
   titleChanged: boolean;
 }
 
+/** JSON with object keys sorted, so a card parsed by the schema equals the one written by hand. */
+function stable(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).sort(([a], [b]) =>
+            a.localeCompare(b),
+          ),
+        )
+      : v,
+  );
+}
+
 export function diffBoards(before: Board, after: Board): BoardDiff {
   const old = new Map(before.cards.map((c, i) => [c.id, { card: c, i }]));
   const kept = after.cards.filter((c) => old.has(c.id)).map((c) => c.id);
@@ -179,8 +192,7 @@ export function diffBoards(before: Board, after: Board): BoardDiff {
   const cards: BoardDiff['cards'] = after.cards.map((card) => {
     const prev = old.get(card.id);
     if (!prev) return { card, change: 'added' };
-    if (JSON.stringify(prev.card) !== JSON.stringify(card))
-      return { card, change: 'changed' };
+    if (stable(prev.card) !== stable(card)) return { card, change: 'changed' };
     if (kept.indexOf(card.id) !== keptBefore.indexOf(card.id))
       return { card, change: 'moved' };
     return { card };

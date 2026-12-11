@@ -32,6 +32,11 @@ export interface DatasetSpec {
   fields: FieldSpec[];
   /** Other words a request may use for the whole dataset. */
   aliases?: string[];
+  /**
+   * What “how many” means when a request does not say. Rows that are already counts (one row
+   * per day and source, say) set `{ op: 'sum', field: 'events' }`; the default is one per row.
+   */
+  defaultMeasure?: { op: 'count' } | { op: 'sum'; field: string };
 }
 
 export type DataRow = Record<string, unknown> & {

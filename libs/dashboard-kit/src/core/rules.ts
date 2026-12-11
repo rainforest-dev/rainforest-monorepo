@@ -262,7 +262,7 @@ export function starterCards(
     cards.push(full);
   };
   for (const d of datasets) {
-    const count: Measure = { op: 'count' };
+    const count: Measure = d.defaultMeasure ?? { op: 'count' };
     push({
       kind: 'stat',
       title: titleFor(locale, d, 'stat', undefined, [], count),
@@ -336,7 +336,7 @@ export function starterCards(
 
 export function planWithRules(request: PlanRequest): Proposal {
   const { board, datasets, selectedId } = request;
-  const locale: Locale = request.locale === 'zh' ? 'zh' : 'en';
+  const locale: Locale = request.locale?.startsWith('zh') ? 'zh' : 'en';
   const copy = COPY[locale];
   const raw = request.prompt.trim();
   const text = raw.toLowerCase();
@@ -552,7 +552,7 @@ function newCard(
   const measure: Measure =
     kind === 'stat' && distinctField
       ? { op: 'distinct', field: distinctField }
-      : { op: 'count' };
+      : (dataset.defaultMeasure ?? { op: 'count' });
   const groupBy =
     kind === 'trend'
       ? month?.name

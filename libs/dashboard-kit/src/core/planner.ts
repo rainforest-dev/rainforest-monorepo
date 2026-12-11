@@ -57,14 +57,19 @@ function describeDatasets(datasets: readonly Dataset[]): string {
           return `  - ${f.name} (${f.type}, “${f.label}”)${values.length ? `: ${values.join(', ')}` : ''}`;
         })
         .join('\n');
-      return `Dataset ${d.id} (“${d.label}”, ${d.rows.length} ${d.noun.other}):\n${fields}`;
+      const measure = d.defaultMeasure
+        ? `\n  Count with ${JSON.stringify(d.defaultMeasure)} unless the request says otherwise.`
+        : '';
+      return `Dataset ${d.id} (“${d.label}”, ${d.rows.length} ${d.noun.other}):\n${fields}${measure}`;
     })
     .join('\n');
 }
 
 /** The prompt a model planner sends. Exported so tests and hosts can see exactly what it asks. */
 export function plannerPrompt(request: PlanRequest): string {
-  const language = request.locale === 'zh' ? 'Traditional Chinese' : 'English';
+  const language = request.locale?.startsWith('zh')
+    ? 'Traditional Chinese'
+    : 'English';
   return [
     'You edit a dashboard. Answer with a summary and a list of operations.',
     'Operations: add {card, after}, replace {id, card}, remove {id}, move {id, after}, retitle {title}.',

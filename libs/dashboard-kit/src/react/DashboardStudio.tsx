@@ -47,10 +47,27 @@ export function DashboardStudio({
     storageKey,
   });
   const shown = studio.pending?.board ?? studio.board;
+  const canvas = useRef<HTMLElement>(null);
+
+  // Bring the first card a proposal touches into view, so a preview below the fold is seen.
+  // Card ids are lowercase words and dashes (see the schema), so they need no escaping here.
+  useEffect(() => {
+    if (!studio.pending) return;
+    const first = studio.pending.diff.cards.find((c) => c.change);
+    if (!first) return;
+    canvas.current
+      ?.querySelector(`[data-card="${first.card.id}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [studio.pending]);
+
   return (
     <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <StudioPanel studio={studio} labels={labels} controls={plannerControls} />
-      <section aria-label={shown.title} className="flex min-w-0 flex-col gap-4">
+      <section
+        ref={canvas}
+        aria-label={shown.title}
+        className="flex min-w-0 flex-col gap-4"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold tracking-tight">
             {shown.title}

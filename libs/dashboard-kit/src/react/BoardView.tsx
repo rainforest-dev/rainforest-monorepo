@@ -10,7 +10,7 @@ import { anchorLink, CardBody, type RenderLink } from './cards';
 import { STUDIO_LABELS_EN, type StudioLabels } from './labels';
 
 const WIDTH: Record<CardWidth, string> = {
-  quarter: 'col-span-12 sm:col-span-6 xl:col-span-3',
+  quarter: 'col-span-6 xl:col-span-3',
   third: 'col-span-12 md:col-span-6 xl:col-span-4',
   half: 'col-span-12 xl:col-span-6',
   full: 'col-span-12',
@@ -59,7 +59,10 @@ export function BoardView({
     <div className="grid grid-cols-12 gap-4" data-board>
       {entries.map(({ card, change }) => {
         const selected = card.id === selectedId && !diff;
-        const filters = isDataCard(card) ? card.filters : [];
+        // A filter the title already names (a card titled “Books” over books) is not repeated under it.
+        const filters = (isDataCard(card) ? card.filters : []).filter(
+          (f) => !card.title.toLowerCase().includes(f.equals.toLowerCase()),
+        );
         return (
           <article
             key={`${card.id}-${change ?? ''}`}

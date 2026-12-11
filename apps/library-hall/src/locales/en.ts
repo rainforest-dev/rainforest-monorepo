@@ -119,4 +119,18 @@ export const en: Translation<typeof zh> = {
     back: 'Back cover',
     edge: 'Fore edge',
   },
+  desk: {
+    title: 'Desk',
+    hall: 'Hall',
+    sections: 'Hall pages',
+    description: 'Every collection as one board you shape by asking',
+    loading: 'Loading the collections…',
+    failed: 'Could not load the collections. Try again later.',
+    suggestions: [
+      'notebooks per month',
+      'top creators',
+      'share of topics',
+      'note: read more poetry this month',
+    ],
+  },
 };

@@ -106,6 +106,17 @@ describe('diffBoards', () => {
     ]);
   });
 
+  it('ignores key order, so a parsed card is not marked changed', () => {
+    const reordered = Object.fromEntries(
+      Object.entries(stat).reverse(),
+    ) as Card;
+    expect(
+      diffBoards(board, { ...board, cards: [reordered, bars] }).cards.every(
+        (c) => !c.change,
+      ),
+    ).toBe(true);
+  });
+
   it('marks a reorder as moved', () => {
     const after: Board = { ...board, cards: [bars, stat] };
     expect(

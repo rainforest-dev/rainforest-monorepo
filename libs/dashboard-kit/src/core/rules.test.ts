@@ -134,6 +134,25 @@ describe('planWithRules', () => {
     expect(applyOps(EMPTY, p.ops, [ITEMS]).ok).toBe(true);
   });
 
+  it('counts with the dataset’s own measure when its rows are already counts', () => {
+    const counted = {
+      ...ITEMS,
+      defaultMeasure: { op: 'sum' as const, field: 'n' },
+      fields: [
+        ...ITEMS.fields,
+        { name: 'n', label: 'N', type: 'number' as const },
+      ],
+    };
+    const p = planWithRules({
+      prompt: 'top creators',
+      board: EMPTY,
+      datasets: [counted],
+    });
+    expect(p.ops[0]).toMatchObject({
+      card: { measure: { op: 'sum', field: 'n' } },
+    });
+  });
+
   it('says so when it cannot tell', () => {
     expect(plan('sing me a song').ops).toEqual([]);
     expect(plan('remove it').summary).toMatch(/select a card/i);
