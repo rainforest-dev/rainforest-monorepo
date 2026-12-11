@@ -18,11 +18,12 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import {
+  deskDataset,
+  deskStarterBoard,
   type HallItemsPayload,
   readItemsCache,
   writeItemsCache,
-} from '@/components/app';
-import { deskDataset, deskStarterBoard } from '@/lib';
+} from '@/lib';
 import { HALL_NAMESPACE } from '@/locales';
 
 import { useOnDeviceModel } from './useOnDeviceModel';

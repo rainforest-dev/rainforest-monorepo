@@ -17,17 +17,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { HallSkeleton } from '@/components/hall';
 import { useIsDesktop } from '@/hooks';
-import { toHallBooks } from '@/lib';
+import {
+  type HallItemsPayload,
+  readItemsCache,
+  toHallBooks,
+  writeItemsCache,
+} from '@/lib';
 import { HALL_NAMESPACE } from '@/locales';
 import { HallProvider, useHall } from '@/providers';
 
 import { HallHeader } from './HallHeader';
 import { HallRegion, type SourceNotice } from './HallRegion';
-import {
-  type HallItemsPayload,
-  readItemsCache,
-  writeItemsCache,
-} from './items-cache';
 import { StudyRegion } from './StudyRegion';
 
 const labelOf = (id: string, locale: LibraryLocale) => {

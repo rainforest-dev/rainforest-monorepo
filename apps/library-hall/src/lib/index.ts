@@ -1,6 +1,7 @@
 export * from './desk';
 export * from './hall';
 export * from './items';
+export * from './items-cache';
 export * from './prefs';
 export * from './roving';
 export * from './spine';
