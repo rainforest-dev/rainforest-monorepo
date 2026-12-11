@@ -79,6 +79,32 @@ describe('DashboardStudio', () => {
     expect(cards()).toEqual([['items-per-month', 'changed']]);
   });
 
+  it('drops a proposal still being planned when the reader undoes', async () => {
+    const waiting: (() => void)[] = [];
+    const slow = (request: Parameters<typeof rulePlanner>[0]) =>
+      new Promise<void>((go) => waiting.push(go)).then(() =>
+        rulePlanner(request),
+      );
+    render(
+      <DashboardStudio
+        initialBoard={EMPTY}
+        datasets={[ITEMS]}
+        planner={slow}
+      />,
+    );
+
+    await ask('items per month');
+    await act(async () => waiting.shift()?.());
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(cards()).toHaveLength(1);
+
+    await ask('top creators');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await act(async () => waiting.shift()?.());
+    expect(cards()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+  });
+
   it('ignores a saved board that no longer fits the data', () => {
     localStorage.setItem(
       'k',

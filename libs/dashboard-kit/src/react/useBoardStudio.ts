@@ -185,19 +185,28 @@ export function useBoardStudio({
     say({ role: 'assistant', text: labels.discarded });
   }, [labels.discarded, pending, say]);
 
+  /** Drops a request still being planned: its proposal was built on a board that is about to change. */
+  const cancel = useCallback(() => {
+    abort.current?.abort();
+    abort.current = null;
+    setBusy(false);
+  }, []);
+
   const undo = useCallback(() => {
     const previous = history.at(-1);
     if (!previous) return;
+    cancel();
     setHistory((h) => h.slice(0, -1));
     setBoard(previous);
     setPending(null);
-  }, [history]);
+  }, [cancel, history]);
 
   const reset = useCallback(() => {
+    cancel();
     commit(initialBoard);
     setPending(null);
     setSelectedId(undefined);
-  }, [commit, initialBoard]);
+  }, [cancel, commit, initialBoard]);
 
   return {
     board,
