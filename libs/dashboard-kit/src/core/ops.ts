@@ -213,11 +213,14 @@ export function diffBoards(before: Board, after: Board): BoardDiff {
 /** A card id not on the board yet, built from a hint such as the card's title. */
 export function freshId(board: Board, hint: string): string {
   const stem =
+    // Split into words rather than trim dashes with a regex, which backtracks on long runs.
     hint
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 30) || 'card';
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .join('-')
+      .slice(0, 30)
+      .replace(/-$/, '') || 'card';
   const taken = new Set(board.cards.map((c) => c.id));
   if (!taken.has(stem)) return stem;
   for (let n = 2; ; n++) if (!taken.has(`${stem}-${n}`)) return `${stem}-${n}`;
