@@ -42,6 +42,9 @@
   ],
   "references": [
     {
+      "path": "../../libs/web-ai"
+    },
+    {
       "path": "../../libs/search"
     },
     {
@@ -61,6 +64,9 @@
     },
     {
       "path": "../../libs/library-contract"
+    },
+    {
+      "path": "../../libs/dashboard-kit"
     },
     {
       "path": "../../libs/book-tools"

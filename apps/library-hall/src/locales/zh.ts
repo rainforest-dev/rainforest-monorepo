@@ -115,4 +115,18 @@ export const zh = {
     back: '封底',
     edge: '書口',
   },
+  desk: {
+    title: '書桌',
+    hall: '大廳',
+    sections: '大廳的頁面',
+    description: '把每個館藏畫成一張看板，用說的來調整',
+    loading: '正在讀取館藏…',
+    failed: '讀不到館藏，請稍後再試。',
+    suggestions: [
+      '每月新增的筆記本',
+      '最常見的作者或來源',
+      '主題的佔比',
+      '備註：這個月多讀詩',
+    ],
+  },
 };

@@ -77,6 +77,9 @@
     },
     {
       "path": "./libs/book-tools"
+    },
+    {
+      "path": "./libs/dashboard-kit"
     }
   ],
   "compilerOptions": {

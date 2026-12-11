@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@rainforest-dev/rainforest-react/tailwind.css';
+@import '@rainforest-dev/dashboard-kit/tailwind.css';
 @plugin "@rainforest-dev/rainforest-ui/tailwindcss/shadcn";
 
 /* Inter when the system has it — the album is local-only, so no webfont is

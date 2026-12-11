@@ -17,9 +17,6 @@
   "include": ["src"],
   "references": [
     {
-      "path": "../../libs/journal-kit"
-    },
-    {
       "path": "../../libs/web-ai"
     },
     {
@@ -33,6 +30,12 @@
     },
     {
       "path": "../../libs/mcp-kit"
+    },
+    {
+      "path": "../../libs/journal-kit"
+    },
+    {
+      "path": "../../libs/dashboard-kit"
     }
   ]
 }

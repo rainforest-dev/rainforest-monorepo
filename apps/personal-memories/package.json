@@ -58,6 +58,7 @@
   "dependencies": {
     "@astrojs/node": "^11.1.15",
     "@astrojs/react": "^7.1.1",
+    "@rainforest-dev/dashboard-kit": "workspace:*",
     "@rainforest-dev/journal-kit": "workspace:*",
     "@rainforest-dev/mcp-kit": "workspace:*",
     "@rainforest-dev/rainforest-react": "workspace:*",
