@@ -22,10 +22,11 @@ export const PRIVATE_HOST_PATTERNS: readonly { name: string; re: RegExp }[] = [
  * Text that looks like a private route and is not one. The AI SDK's chat transport, bundled
  * with the lab's page agent, carries its own default `{ api = "/api/chat" }`: a same-origin
  * path this site never serves or calls (the agent posts to `/api/agent`). Only that exact
- * default parameter is set aside; `base + "/api/chat"` anywhere else is still flagged.
+ * destructured default parameter is set aside; a config such as `{ api: "/api/chat" }`, an
+ * assignment, or `base + "/api/chat"` is still flagged.
  */
 const KNOWN_PUBLIC: readonly RegExp[] = [
-  /\bapi\s*[:=]\s*\w*\s*=?\s*"\/api\/chat"/g,
+  /\{\s*api\s*(?::\s*\w+\s*)?=\s*"\/api\/chat"/g,
 ];
 
 const TEXT = new Set([

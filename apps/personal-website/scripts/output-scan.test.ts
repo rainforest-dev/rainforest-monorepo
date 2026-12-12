@@ -63,6 +63,17 @@ describe('scanOutput', () => {
     ).toEqual(['ollama chat route']);
   });
 
+  it.each([
+    ['a config object', 'new T({api:"/api/chat"})'],
+    ['an assignment', 'api = "/api/chat"'],
+    ['a property assignment', 'o.api="/api/chat"'],
+  ])('still flags the chat route in %s', (_, text) => {
+    const dir = makeFixture({ 'a.js': text });
+    expect(scanOutput(dir).map((hit) => hit.pattern)).toEqual([
+      'ollama chat route',
+    ]);
+  });
+
   it('passes output that names only public hosts', () => {
     const dir = makeFixture({
       'index.html': '<a href="https://rainforest.tools/api/mcp">mcp</a>',
