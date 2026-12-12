@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   defineTool,
+  type McpTool,
   registerTools,
   ToolInputError,
 } from '@rainforest-dev/mcp-kit';
@@ -48,6 +49,25 @@ export function caseStudyResource(slug: string): CaseStudy {
   return study;
 }
 
+/** The portfolio's tools, for an MCP server or for an agent that runs them itself. */
+export function portfolioTools(options: PortfolioMcpOptions = {}): McpTool[] {
+  return [
+    defineTool({
+      ...getCaseStudyTool,
+      input: { slug: z.string() },
+      annotations: { readOnlyHint: true },
+      run: ({ slug }) => withGallery(slug, options),
+    }),
+  ];
+}
+
+function withGallery(slug: string, options: PortfolioMcpOptions) {
+  return {
+    ...caseStudyResource(slug),
+    gallery: options.getGallery?.(slug) ?? [],
+  };
+}
+
 /**
  * Registers the portfolio case-study resource + tool on an MCP server. Sources its data
  * from this lib's own typed content registry (libs/personal-portfolio/src/content) — no astro:content
@@ -58,28 +78,19 @@ export function registerPortfolioMcp(
   server: McpServer,
   options: PortfolioMcpOptions = {},
 ): void {
-  const withGallery = (slug: string) => ({
-    ...caseStudyResource(slug),
-    gallery: options.getGallery?.(slug) ?? [],
-  });
-
   server.registerResource(
     'case-study',
     new ResourceTemplate(caseStudyResourceDef.uriTemplate, { list: undefined }),
     { title: caseStudyResourceDef.title, mimeType: 'application/json' },
     async (uri, { slug }) => ({
       contents: [
-        { uri: uri.href, text: JSON.stringify(withGallery(slug as string)) },
+        {
+          uri: uri.href,
+          text: JSON.stringify(withGallery(slug as string, options)),
+        },
       ],
     }),
   );
 
-  registerTools(server, [
-    defineTool({
-      ...getCaseStudyTool,
-      input: { slug: z.string() },
-      annotations: { readOnlyHint: true },
-      run: ({ slug }) => withGallery(slug),
-    }),
-  ]);
+  registerTools(server, portfolioTools(options));
 }

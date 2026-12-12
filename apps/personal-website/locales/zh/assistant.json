@@ -1,0 +1,35 @@
+{
+  "title": "問問我的工作",
+  "description": "可以回答我的經歷、專案與技能，需要時把答案排成一個畫面的助理。",
+  "chat": "助理",
+  "intro": "問任何關於我工作的事。它可以直接回答、查我的履歷和案例，或把結果排成畫面。",
+  "suggestions": [
+    "用時間軸列出 Rainforest 的經歷",
+    "哪些專案用了 React？每個專案一個分頁",
+    "用一段話介紹 Rainforest"
+  ],
+  "ask": "傳訊息給助理",
+  "send": "送出",
+  "stop": "停止",
+  "you": "你",
+  "assistant": "助理",
+  "working": "處理中…",
+  "answered-by": "由 {{model}} 回答",
+  "error": "助理沒辦法回答，請再試一次。",
+  "busy": "短時間內問太多次了，請過幾分鐘再試。",
+  "off": "這台伺服器沒有設定助理。",
+  "canvas": "畫面",
+  "canvas-empty": "助理排出的畫面會出現在這裡。",
+  "shown": "排了一個畫面：{{title}}",
+  "show-again": "再看一次",
+  "tools": {
+    "snapshot": "讀了這一頁",
+    "query": "在頁面上找了一下",
+    "act": "調整了頁面",
+    "act-failed": "沒能調整頁面",
+    "render_view": "排了一個畫面",
+    "render_view-failed": "正在修正畫面",
+    "lookup": "查了履歷資料",
+    "failed": "工具執行失敗"
+  }
+}
