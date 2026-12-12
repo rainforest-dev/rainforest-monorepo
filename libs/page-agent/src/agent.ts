@@ -114,15 +114,19 @@ export type AgentRequest =
   | { ok: true; messages: UIMessage[] }
   | { ok: false; status: number; error: string };
 
-/** Reads a chat request, refusing what did not come from this site's own page or is too large. */
+/**
+ * Reads a chat request, refusing what did not come from this site's own page or is too large,
+ * and keeping only the user and assistant turns' text and tool parts a page sends.
+ */
 export async function readAgentRequest(
   request: Request,
+  { maxBody = AGENT_MAX_BODY, maxMessages = AGENT_MAX_MESSAGES } = {},
 ): Promise<AgentRequest> {
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin')
     return { ok: false, status: 403, error: 'cross-site request' };
   const text = await request.text();
-  if (text.length > AGENT_MAX_BODY)
+  if (text.length > maxBody)
     return { ok: false, status: 413, error: 'conversation too large' };
   let body: unknown;
   try {
@@ -133,7 +137,22 @@ export async function readAgentRequest(
   const messages = (body as { messages?: unknown } | null)?.messages;
   if (!Array.isArray(messages) || messages.length === 0)
     return { ok: false, status: 400, error: 'messages is required' };
-  if (messages.length > AGENT_MAX_MESSAGES)
+  if (messages.length > maxMessages)
     return { ok: false, status: 413, error: 'conversation too long' };
-  return { ok: true, messages: messages as UIMessage[] };
+  const turns = (messages as Partial<UIMessage>[])
+    .filter(
+      (message) => message?.role === 'user' || message?.role === 'assistant',
+    )
+    .map((message) => ({
+      ...message,
+      parts: (Array.isArray(message.parts) ? message.parts : []).filter(
+        (part) =>
+          part?.type === 'text' ||
+          part?.type === 'step-start' ||
+          (typeof part?.type === 'string' && part.type.startsWith('tool-')),
+      ),
+    })) as UIMessage[];
+  if (turns.length === 0)
+    return { ok: false, status: 400, error: 'messages is required' };
+  return { ok: true, messages: turns };
 }

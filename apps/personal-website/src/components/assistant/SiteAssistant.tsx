@@ -2,6 +2,7 @@ import { useChat } from '@ai-sdk/react';
 import {
   GeneratedView,
   PAGE_TOOLS,
+  resendAfterPageTools,
   runPageTool,
 } from '@rainforest-dev/page-agent/react';
 import {
@@ -14,7 +15,6 @@ import {
   DefaultChatTransport,
   getToolName,
   isToolUIPart,
-  lastAssistantMessageIsCompleteWithToolCalls,
   type UIMessage,
 } from 'ai';
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -77,7 +77,7 @@ export function SiteAssistant({ lang, labels }: SiteAssistantProps) {
   const { messages, sendMessage, addToolOutput, stop, status, error } =
     useChat<SiteMessage>({
       transport: new DefaultChatTransport({ api: `/api/agent?lang=${lang}` }),
-      sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+      sendAutomaticallyWhen: resendAfterPageTools,
       async onToolCall({ toolCall }) {
         if (toolCall.dynamic || !PAGE_TOOLS.includes(toolCall.toolName)) return;
         const outcome = await runPageTool(

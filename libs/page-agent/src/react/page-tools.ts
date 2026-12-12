@@ -1,4 +1,8 @@
 import type { createAgent } from '@ui-sdk/react/agent';
+import {
+  lastAssistantMessageIsCompleteWithToolCalls,
+  type UIMessage,
+} from 'ai';
 
 type PageAgent = ReturnType<typeof createAgent>;
 
@@ -30,4 +34,21 @@ export async function runPageTool(
       errorText: cause instanceof Error ? cause.message : String(cause),
     };
   }
+}
+
+/**
+ * `useChat`'s `sendAutomaticallyWhen` for a page agent: send again only when the browser ran a
+ * page tool in the last step, so a reply the server cut off at its step cap does not restart.
+ */
+export function resendAfterPageTools({
+  messages,
+}: {
+  messages: UIMessage[];
+}): boolean {
+  if (!lastAssistantMessageIsCompleteWithToolCalls({ messages })) return false;
+  const parts = messages[messages.length - 1]?.parts ?? [];
+  const start = parts.findLastIndex((part) => part.type === 'step-start');
+  return parts
+    .slice(start + 1)
+    .some((part) => PAGE_TOOLS.some((name) => part.type === `tool-${name}`));
 }
