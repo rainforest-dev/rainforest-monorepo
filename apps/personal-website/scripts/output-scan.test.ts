@@ -48,6 +48,21 @@ describe('scanOutput', () => {
     expect(scanOutput(dir).map((hit) => hit.pattern)).toEqual([pattern]);
   });
 
+  it("sets aside the AI SDK transport's default route, and only that", () => {
+    const minified =
+      'class ks{constructor({api:e="/api/chat",credentials:t}){}}';
+    const source = 'constructor({ api = "/api/chat", credentials }) {}';
+    expect(
+      scanOutput(makeFixture({ 'a.js': minified, 'b.js': source })),
+    ).toEqual([]);
+    rmSync(fixture!, { recursive: true, force: true });
+    expect(
+      scanOutput(
+        makeFixture({ 'a.js': `${minified};fetch(u+"/api/chat")` }),
+      ).map((hit) => hit.pattern),
+    ).toEqual(['ollama chat route']);
+  });
+
   it('passes output that names only public hosts', () => {
     const dir = makeFixture({
       'index.html': '<a href="https://rainforest.tools/api/mcp">mcp</a>',
