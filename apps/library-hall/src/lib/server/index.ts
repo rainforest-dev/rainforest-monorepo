@@ -1,3 +1,4 @@
+export * from './agent';
 export * from './collections';
 export * from './events';
 export * from './mcp';

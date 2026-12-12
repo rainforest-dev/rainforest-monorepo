@@ -1,4 +1,4 @@
-import type { Board, Dataset } from '@rainforest-dev/dashboard-kit';
+import type { Dataset } from '@rainforest-dev/dashboard-kit';
 import {
   COLLECTION_OF_KIND,
   collectionLabel,
@@ -95,103 +95,5 @@ export function deskDataset(
       month: hallDimensionValue(item.groups, 'month') ?? undefined,
       href: item.href,
     })),
-  };
-}
-
-/** The board a reader starts from, before asking for anything. */
-export function deskStarterBoard(locale: LibraryLocale): Board {
-  const zh = locale === 'zh';
-  const books = collectionLabel(getCollection('books'), locale);
-  const notebooks = collectionLabel(getCollection('notebooks'), locale);
-  const source = { dataset: 'library', filters: [] };
-  return {
-    version: 1,
-    title: zh ? '圖書館的書桌' : 'Library desk',
-    cards: [
-      {
-        kind: 'stat',
-        id: 'total',
-        title: zh ? '館藏總數' : 'Items',
-        width: 'quarter',
-        ...source,
-        measure: { op: 'count' },
-      },
-      {
-        kind: 'stat',
-        id: 'books',
-        title: books,
-        width: 'quarter',
-        dataset: 'library',
-        filters: [{ field: 'collection', equals: books }],
-        measure: { op: 'count' },
-      },
-      {
-        kind: 'stat',
-        id: 'notebooks',
-        title: notebooks,
-        width: 'quarter',
-        dataset: 'library',
-        filters: [{ field: 'collection', equals: notebooks }],
-        measure: { op: 'count' },
-      },
-      {
-        kind: 'stat',
-        id: 'creators',
-        title: zh ? '不同的作者或來源' : 'Creators',
-        width: 'quarter',
-        ...source,
-        measure: { op: 'distinct', field: 'creator' },
-      },
-      {
-        kind: 'trend',
-        id: 'per-month',
-        title: zh ? '每月新增' : 'Added per month',
-        width: 'half',
-        ...source,
-        groupBy: 'month',
-        measure: { op: 'count' },
-        months: 12,
-      },
-      {
-        kind: 'share',
-        id: 'by-collection',
-        title: zh ? '各館佔比' : 'By collection',
-        width: 'half',
-        ...source,
-        groupBy: 'collection',
-        measure: { op: 'count' },
-        limit: 5,
-      },
-      {
-        kind: 'bars',
-        id: 'topics',
-        title: zh ? '最多的主題' : 'Top topics',
-        width: 'third',
-        ...source,
-        groupBy: 'topic',
-        measure: { op: 'count' },
-        limit: 6,
-      },
-      {
-        kind: 'bars',
-        id: 'top-creators',
-        title: zh ? '最常出現的作者或來源' : 'Top creators',
-        width: 'third',
-        ...source,
-        groupBy: 'creator',
-        measure: { op: 'count' },
-        limit: 6,
-      },
-      {
-        kind: 'list',
-        id: 'recent',
-        title: zh ? '最近進館' : 'Recently added',
-        width: 'third',
-        ...source,
-        columns: ['title', 'collection'],
-        sortBy: 'month',
-        limit: 6,
-      },
-    ],
   };
 }

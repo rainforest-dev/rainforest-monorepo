@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** Static like the hall: the board is drawn in the browser from `/api/items`. */
+/** Static like the hall: the desk is drawn in the browser from `/api/items`. */
 export default function DeskPage() {
   return <DeskApp />;
 }

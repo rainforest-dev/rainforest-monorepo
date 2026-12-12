@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+
+import { agentModels } from './models';
+
+describe('agentModels', () => {
+  it('is empty, so the assistant is off, when nothing is set', () => {
+    expect(agentModels({})).toEqual({ models: [], skipped: [] });
+  });
+
+  it('builds the chain in the order written, keeping colons in a model id', () => {
+    const { models, skipped } = agentModels({
+      DESK_AGENT_MODELS: ' anthropic/claude-sonnet-5-5 , local/gemma4:12b-mlx ',
+      ANTHROPIC_API_KEY: 'test-key',
+      DESK_AGENT_LOCAL_URL: 'http://127.0.0.1:11434/v1/',
+    });
+    expect(skipped).toEqual([]);
+    expect(models.map((m) => m.name)).toEqual([
+      'anthropic/claude-sonnet-5-5',
+      'local/gemma4:12b-mlx',
+    ]);
+    expect(models.map((m) => m.model.modelId)).toEqual([
+      'claude-sonnet-5-5',
+      'gemma4:12b-mlx',
+    ]);
+  });
+
+  it('skips an entry that lacks its settings and keeps the rest', () => {
+    const { models, skipped } = agentModels({
+      DESK_AGENT_MODELS:
+        'anthropic/claude-sonnet-5-5,local/gemma4:12b-mlx,hermes/x,nonsense',
+      DESK_AGENT_LOCAL_URL: 'http://127.0.0.1:11434/v1',
+    });
+    expect(models.map((m) => m.name)).toEqual(['local/gemma4:12b-mlx']);
+    expect(skipped).toEqual([
+      'anthropic/claude-sonnet-5-5: ANTHROPIC_API_KEY is not set',
+      'hermes/x: unknown provider hermes',
+      'nonsense: expected provider/model',
+    ]);
+  });
+});

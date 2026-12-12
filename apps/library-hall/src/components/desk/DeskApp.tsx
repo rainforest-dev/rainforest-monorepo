@@ -1,15 +1,6 @@
 'use client';
 
 import {
-  createModelPlanner,
-  DashboardStudio,
-  type Planner,
-  rulePlanner,
-  STUDIO_LABELS_EN,
-  STUDIO_LABELS_ZH,
-  type StudioLabels,
-} from '@rainforest-dev/dashboard-kit';
-import {
   LibraryBar,
   SectionNav,
   useLibraryLocale,
@@ -18,26 +9,29 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import {
+  DESK_INITIAL,
   deskDataset,
-  deskStarterBoard,
+  type DeskState,
   type HallItemsPayload,
   readItemsCache,
   writeItemsCache,
 } from '@/lib';
 import { HALL_NAMESPACE } from '@/locales';
 
-import { useOnDeviceModel } from './useOnDeviceModel';
+import { DeskChat } from './DeskChat';
+import { Workbench } from './Workbench';
 
 /**
- * The desk: the hall's shelves as a board the reader shapes by asking. It reads the same
- * `/api/items` the hall does, so it needs nothing new from any collection.
+ * The desk: the hall's shelves behind four controls, and an assistant that can answer, search
+ * the library or work those controls. It reads the same `/api/items` the hall does, so it needs
+ * nothing new from any collection.
  */
 export function DeskApp() {
   const locale = useLibraryLocale();
   const t = useLibraryT(HALL_NAMESPACE);
   const [payload, setPayload] = useState<HallItemsPayload | null>(null);
   const [failed, setFailed] = useState(false);
-  const model = useOnDeviceModel(locale);
+  const [state, setState] = useState<DeskState>(DESK_INITIAL);
 
   useEffect(() => {
     const cached = readItemsCache();
@@ -58,26 +52,9 @@ export function DeskApp() {
     return () => controller.abort();
   }, []);
 
-  const datasets = useMemo(
-    () => (payload ? [deskDataset(payload.items, locale)] : []),
+  const dataset = useMemo(
+    () => (payload ? deskDataset(payload.items, locale) : null),
     [payload, locale],
-  );
-  const initialBoard = useMemo(() => deskStarterBoard(locale), [locale]);
-
-  const labels: StudioLabels = useMemo(
-    () => ({
-      ...(locale === 'zh' ? STUDIO_LABELS_ZH : STUDIO_LABELS_EN),
-      suggestions: t('desk.suggestions', { returnObjects: true }) as string[],
-    }),
-    [locale, t],
-  );
-
-  const planner: Planner = useMemo(
-    () =>
-      model.complete
-        ? createModelPlanner(model.complete, rulePlanner)
-        : rulePlanner,
-    [model.complete],
   );
 
   return (
@@ -97,26 +74,24 @@ export function DeskApp() {
       />
       <main className="mx-auto w-full max-w-[96rem] px-4 py-6 lg:px-6">
         <h1 className="sr-only">{t('desk.title')}</h1>
-        {failed && !payload ? (
-          <p role="alert" className="text-destructive text-sm">
-            {t('desk.failed')}
-          </p>
-        ) : !payload ? (
-          <p role="status" className="text-muted-foreground text-sm">
-            {t('desk.loading')}
-          </p>
-        ) : (
-          <DashboardStudio
-            key={locale}
-            initialBoard={initialBoard}
-            datasets={datasets}
-            planner={planner}
-            labels={labels}
-            locale={locale === 'zh' ? 'zh-TW' : 'en'}
-            storageKey={`library-desk:board:${locale}`}
-            plannerControls={model.control(labels)}
-          />
-        )}
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          {failed && !dataset ? (
+            <p role="alert" className="text-destructive text-sm">
+              {t('desk.failed')}
+            </p>
+          ) : !dataset ? (
+            <p role="status" className="text-muted-foreground text-sm">
+              {t('desk.loading')}
+            </p>
+          ) : (
+            <Workbench
+              dataset={dataset}
+              state={state}
+              onChange={(patch) => setState((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
+          <DeskChat />
+        </div>
       </main>
     </>
   );
