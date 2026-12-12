@@ -233,18 +233,6 @@ importers:
 
   apps/library-hall:
     dependencies:
-      '@ai-sdk/anthropic':
-        specifier: ^4.0.119
-        version: 4.0.119(zod@4.6.7)
-      '@ai-sdk/openai-compatible':
-        specifier: ^3.0.104
-        version: 3.0.104(zod@4.6.7)
-      '@ai-sdk/provider':
-        specifier: 4.0.40
-        version: 4.0.40
-      '@ai-sdk/react':
-        specifier: ^4.0.200
-        version: 4.0.200(react@19.2.3)(zod@4.6.7)
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.0
         version: 1.32.1(zod@4.6.7)
@@ -266,6 +254,9 @@ importers:
       '@rainforest-dev/notebook-tools':
         specifier: workspace:*
         version: link:../../libs/notebook-tools
+      '@rainforest-dev/page-agent':
+        specifier: workspace:*
+        version: link:../../libs/page-agent
       '@rainforest-dev/rainforest-react':
         specifier: workspace:*
         version: link:../../libs/rainforest-react
@@ -1226,6 +1217,49 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.9
+      vite-plugin-dts:
+        specifier: ^4.5.4
+        version: 4.5.4(@types/node@25.9.9)(rollup@4.65.0)(typescript@6.0.3)(vite@8.4.2(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.104.1)(sass@1.104.1)(terser@5.51.2)(yaml@2.9.1))
+
+  libs/page-agent:
+    dependencies:
+      '@ai-sdk/anthropic':
+        specifier: ^4.0.119
+        version: 4.0.119(zod@4.6.7)
+      '@ai-sdk/openai-compatible':
+        specifier: ^3.0.104
+        version: 3.0.104(zod@4.6.7)
+      '@ai-sdk/provider':
+        specifier: 4.0.40
+        version: 4.0.40
+      '@ai-sdk/react':
+        specifier: ^4.0.200
+        version: 4.0.200(react@19.2.3)(zod@4.6.7)
+      '@rainforest-dev/mcp-kit':
+        specifier: workspace:*
+        version: link:../mcp-kit
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.25
+        version: 0.1.0-beta.25
+      '@ui-sdk/react':
+        specifier: 0.1.0-beta.25
+        version: 0.1.0-beta.25(@types/react@19.2.9)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      ai:
+        specifier: ^7.1.4
+        version: 7.1.4(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.9
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.9
+      react:
+        specifier: 'catalog:'
+        version: 19.2.3
       vite-plugin-dts:
         specifier: ^4.5.4
         version: 4.5.4(@types/node@25.9.9)(rollup@4.65.0)(typescript@6.0.3)(vite@8.4.2(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.104.1)(sass@1.104.1)(terser@5.51.2)(yaml@2.9.1))

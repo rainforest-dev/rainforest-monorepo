@@ -1,52 +1,20 @@
 'use client';
 
-import { useChat } from '@ai-sdk/react';
 import { useLibraryT } from '@rainforest-dev/library-shell';
+import { PAGE_TOOLS, usePageAgentChat } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
-import {
-  DefaultChatTransport,
-  getToolName,
-  isToolUIPart,
-  lastAssistantMessageIsCompleteWithToolCalls,
-  type UIMessage,
-} from 'ai';
+import { getToolName, isToolUIPart } from 'ai';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { HALL_NAMESPACE } from '@/locales';
 
 import { agent } from './agent';
 
-type DeskMessage = UIMessage<{ model?: string }>;
-type PageTool = 'snapshot' | 'query' | 'act';
-
-const PAGE_TOOLS: readonly string[] = ['snapshot', 'query', 'act'];
 const SERVER_TOOLS: readonly string[] = ['search_library'];
 
 const BUTTON =
   'focus-visible:outline-ring h-9 shrink-0 rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 data-disabled:opacity-50';
-
-/** Which models answer, first to last; `null` until the server has said. */
-function useAgentModels(): string[] | null {
-  const [models, setModels] = useState<string[] | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/agent', { cache: 'no-store', signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : { models: [] }))
-      .then((body: { models?: unknown }) =>
-        setModels(
-          Array.isArray(body.models)
-            ? body.models.filter((m): m is string => typeof m === 'string')
-            : [],
-        ),
-      )
-      .catch(() => {
-        if (!controller.signal.aborted) setModels([]);
-      });
-    return () => controller.abort();
-  }, []);
-  return models;
-}
 
 /**
  * The desk's assistant. The model runs on the server; each page tool it calls runs here on the
@@ -55,50 +23,17 @@ function useAgentModels(): string[] | null {
  */
 export function DeskChat() {
   const t = useLibraryT(HALL_NAMESPACE);
-  const models = useAgentModels();
+  const chat = usePageAgentChat({ api: '/api/agent', agent });
+  const { messages, models, off, busy, tooLong, error } = chat;
   const [input, setInput] = useState('');
-  const turn = useRef(new AbortController());
   const log = useRef<HTMLDivElement>(null);
-
-  const { messages, sendMessage, addToolOutput, stop, status, error } =
-    useChat<DeskMessage>({
-      transport: new DefaultChatTransport({ api: '/api/agent' }),
-      sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
-      async onToolCall({ toolCall }) {
-        if (toolCall.dynamic || !PAGE_TOOLS.includes(toolCall.toolName)) return;
-        const tool = toolCall.toolName as PageTool;
-        try {
-          const output =
-            tool === 'act'
-              ? await agent.act(toolCall.input as never, {
-                  signal: turn.current.signal,
-                })
-              : await agent[tool](toolCall.input as never);
-          void addToolOutput({ tool, toolCallId: toolCall.toolCallId, output });
-        } catch (cause) {
-          void addToolOutput({
-            tool,
-            toolCallId: toolCall.toolCallId,
-            state: 'output-error',
-            errorText: cause instanceof Error ? cause.message : String(cause),
-          });
-        }
-      },
-    });
-
-  const busy = status === 'submitted' || status === 'streaming';
-  const off = models !== null && models.length === 0;
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [messages, status]);
+  }, [messages, busy]);
 
   const send = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || busy || off) return;
-    turn.current = new AbortController();
-    void sendMessage({ text: trimmed });
-    setInput('');
+    if (chat.send(text)) setInput('');
   };
 
   const toolLine = (
@@ -191,6 +126,17 @@ export function DeskChat() {
             {t('desk.chat.working')}
           </p>
         )}
+        {tooLong && (
+          <div role="alert" className="flex flex-col items-start gap-2">
+            <p>{t('desk.chat.tooLong')}</p>
+            <Button
+              className={`${BUTTON} border-input border`}
+              onClick={() => chat.reset()}
+            >
+              {t('desk.chat.newChat')}
+            </Button>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-destructive">
             {t('desk.chat.error')}
@@ -211,15 +157,12 @@ export function DeskChat() {
           className="border-input bg-background focus-visible:outline-ring h-9 min-w-0 flex-1 rounded-md border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           value={input}
           onValueChange={setInput}
-          disabled={off}
+          disabled={off || tooLong}
         />
         {busy ? (
           <Button
             className={`${BUTTON} border-input border`}
-            onClick={() => {
-              turn.current.abort();
-              void stop();
-            }}
+            onClick={() => chat.stop()}
           >
             {t('desk.chat.stop')}
           </Button>
@@ -227,7 +170,7 @@ export function DeskChat() {
           <Button
             type="submit"
             className={`${BUTTON} bg-primary text-primary-foreground`}
-            disabled={off || models === null || !input.trim()}
+            disabled={!chat.ready || !input.trim()}
           >
             {t('desk.chat.send')}
           </Button>

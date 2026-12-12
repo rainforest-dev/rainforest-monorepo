@@ -152,6 +152,8 @@ export const en: Translation<typeof zh> = {
       stop: 'Stop',
       off: 'No model is set up on this server, so the assistant is off. The controls still work by hand.',
       error: 'The assistant could not answer. Try again.',
+      tooLong: 'This conversation has grown too long to continue.',
+      newChat: 'Start a new conversation',
       you: 'You',
       assistant: 'Assistant',
       working: 'Working…',

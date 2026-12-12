@@ -146,6 +146,8 @@ export const zh = {
       stop: '停止',
       off: '這台伺服器沒有設定模型，所以助理沒有開。控制項還是可以自己操作。',
       error: '助理沒辦法回答，請再試一次。',
+      tooLong: '這段對話太長，沒辦法再繼續。',
+      newChat: '開始新的對話',
       you: '你',
       assistant: '助理',
       working: '處理中…',
