@@ -1,7 +1,7 @@
 import { rateLimiter } from '@rainforest-dev/page-agent';
 import { describe, expect, it } from 'vitest';
 
-import { siteAgentHandlers, siteAgentTools } from './server';
+import { SITE_AGENT_LIMITS, siteAgentHandlers, siteAgentTools } from './server';
 
 const post = (body: unknown) =>
   new Request('https://rainforest.tools/api/agent', {
@@ -20,6 +20,15 @@ const env = {
 };
 const loose = () =>
   rateLimiter({ perClient: 100, total: 100, windowMs: 60_000 });
+
+describe('SITE_AGENT_LIMITS', () => {
+  it('keeps the request cap, the one a client cannot step around, close to the question cap', () => {
+    const { questions, requests } = SITE_AGENT_LIMITS;
+    expect(requests.windowMs).toBe(questions.windowMs);
+    expect(requests.perClient).toBeLessThanOrEqual(questions.perClient * 3);
+    expect(requests.total).toBeLessThanOrEqual(questions.total * 3);
+  });
+});
 
 describe('siteAgentHandlers', () => {
   it('is off, and says so, when no model is configured', async () => {

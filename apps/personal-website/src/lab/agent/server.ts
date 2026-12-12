@@ -23,11 +23,13 @@ export const SITE_AGENT_ENV = 'SITE_AGENT';
 /**
  * Per ten minutes, on one server instance. A question is a request whose last message is the
  * visitor's; the page posts again after each tool call of the same question, and those count
- * only against the looser request cap, so one busy question does not use up a visitor's turns.
+ * only against the request cap, so one busy question does not use up a visitor's turns. The
+ * role of the last message is the client's to set, so the request cap is the one a script cannot
+ * step around: it stays at three round trips a question, and is the most model runs anyone gets.
  */
 export const SITE_AGENT_LIMITS = {
   questions: { perClient: 20, total: 200, windowMs: 10 * 60 * 1000 },
-  requests: { perClient: 160, total: 1600, windowMs: 10 * 60 * 1000 },
+  requests: { perClient: 60, total: 600, windowMs: 10 * 60 * 1000 },
 };
 
 export const SITE_AGENT_PROMPT = `You are the assistant on the lab page of Rainforest Cheng's personal website. The page lists his work history, education and projects behind four controls, and you can read the same records with your profile tools.
