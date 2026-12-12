@@ -51,6 +51,9 @@
       "path": "../../libs/rainforest-react"
     },
     {
+      "path": "../../libs/page-agent"
+    },
+    {
       "path": "../../libs/notebook-tools"
     },
     {

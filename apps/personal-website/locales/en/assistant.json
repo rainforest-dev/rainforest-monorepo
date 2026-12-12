@@ -1,0 +1,35 @@
+{
+  "title": "Ask about my work",
+  "description": "An assistant that answers questions about my experience, projects and skills, and lays the answer out as a view when that helps.",
+  "chat": "Assistant",
+  "intro": "Ask anything about my work. It can answer, look things up in my profile and case studies, or build a view of them.",
+  "suggestions": [
+    "Show Rainforest's experience as a timeline",
+    "Which projects used React? One tab per project.",
+    "What does Rainforest do, in one paragraph?"
+  ],
+  "ask": "Message the assistant",
+  "send": "Send",
+  "stop": "Stop",
+  "you": "You",
+  "assistant": "Assistant",
+  "working": "Working…",
+  "answered-by": "Answered by {{model}}",
+  "error": "The assistant could not answer. Please try again.",
+  "busy": "Too many questions in a short time. Please wait a few minutes.",
+  "off": "The assistant is not set up on this server.",
+  "canvas": "View",
+  "canvas-empty": "Views the assistant builds appear here.",
+  "shown": "Showed a view: {{title}}",
+  "show-again": "Show again",
+  "tools": {
+    "snapshot": "Read the page",
+    "query": "Looked at the page",
+    "act": "Changed the page",
+    "act-failed": "Could not change the page",
+    "render_view": "Built a view",
+    "render_view-failed": "Fixing the view",
+    "lookup": "Looked up the profile",
+    "failed": "A tool failed"
+  }
+}

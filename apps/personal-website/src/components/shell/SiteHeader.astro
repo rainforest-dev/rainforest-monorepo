@@ -42,6 +42,12 @@ const nav: NavItem[] = [
     href: getRelativeLocaleUrl(lang, '/resume'),
     isActive: (p) => p.startsWith('/resume'),
   },
+  {
+    key: 'assistant',
+    label: t('assistant'),
+    href: getRelativeLocaleUrl(lang, '/assistant'),
+    isActive: (p) => p.startsWith('/assistant'),
+  },
 ];
 const activeKey = nav.find((item) => item.isActive(stripped))?.key;
 

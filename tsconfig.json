@@ -80,6 +80,9 @@
     },
     {
       "path": "./libs/dashboard-kit"
+    },
+    {
+      "path": "./libs/page-agent"
     }
   ],
   "compilerOptions": {

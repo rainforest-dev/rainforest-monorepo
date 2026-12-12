@@ -1,0 +1,14 @@
+---
+import AssistantPage from '@components/pages/AssistantPage.astro';
+import { fallbackLng, supportedLngs } from '@utils/i18n';
+
+export const prerender = true;
+export function getStaticPaths() {
+  return supportedLngs
+    .filter((lng) => lng !== fallbackLng)
+    .map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.currentLocale === 'zh' ? 'zh' : 'en';
+---
+
+<AssistantPage lang={lang} />

@@ -1,8 +1,12 @@
 import {
   type AgentModels,
   agentModels,
-  deskAgentResponse,
+  pageAgentResponse,
   readAgentRequest,
+} from '@rainforest-dev/page-agent';
+
+import {
+  DESK_AGENT_PROMPT,
   searchLibrary,
   searchLibraryTool,
 } from '@/lib/server';
@@ -11,7 +15,7 @@ let chain: AgentModels | undefined;
 
 function models(): AgentModels {
   if (!chain) {
-    chain = agentModels(process.env);
+    chain = agentModels(process.env, 'DESK_AGENT');
     for (const reason of chain.skipped)
       console.warn(`[hall] desk agent skips ${reason}`);
   }
@@ -38,9 +42,10 @@ export async function POST(request: Request) {
   const read = await readAgentRequest(request);
   if (!read.ok)
     return Response.json({ error: read.error }, { status: read.status });
-  return deskAgentResponse(
+  return pageAgentResponse(
     read.messages,
     {
+      instructions: DESK_AGENT_PROMPT,
       models: available,
       serverTools: [
         searchLibraryTool((q, filters) =>

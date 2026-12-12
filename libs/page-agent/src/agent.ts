@@ -1,0 +1,158 @@
+import type { LanguageModelV4 } from '@ai-sdk/provider';
+import type { McpTool } from '@rainforest-dev/mcp-kit';
+import { agentTools } from '@ui-sdk/core/agent';
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  isStepCount,
+  jsonSchema,
+  type JSONSchema7,
+  streamText,
+  tool,
+  type ToolSet,
+  toUIMessageStream,
+  type UIMessage,
+} from 'ai';
+import { z } from 'zod';
+
+import { type FallbackEvent, fallbackModel } from './fallback';
+import type { AgentModel } from './models';
+import { renderViewTool } from './view-tool';
+
+/** The most turns of one conversation the server reads, and the most model steps per reply. */
+export const AGENT_MAX_MESSAGES = 60;
+export const AGENT_MAX_STEPS = 8;
+export const AGENT_MAX_BODY = 512 * 1024;
+
+/** The page bridge's three tools, declared without `execute` so the browser runs each call. */
+export function pageTools(): ToolSet {
+  return Object.fromEntries(
+    agentTools.map(({ name, description, inputSchema }) => [
+      name,
+      tool({
+        description,
+        inputSchema: jsonSchema(inputSchema as JSONSchema7),
+      }),
+    ]),
+  );
+}
+
+/** A tool a server already serves over MCP, run on the server for the page agent. */
+export function serverTool(mcp: McpTool): ToolSet[string] {
+  return tool({
+    description: mcp.description,
+    inputSchema: z.object(mcp.input),
+    execute: (input) => mcp.run(input as Record<string, unknown>, {}),
+  });
+}
+
+export interface PageAgentOptions {
+  instructions: string;
+  models: readonly AgentModel[];
+  serverTools: readonly McpTool[];
+  views?: boolean;
+  maxOutputTokens?: number;
+  onFallback?: (event: FallbackEvent) => void;
+}
+
+/** One reply of a page agent as a UI message stream, from the first model of the chain that answers. */
+export async function pageAgentResponse(
+  messages: UIMessage[],
+  {
+    instructions,
+    models,
+    serverTools,
+    views = false,
+    maxOutputTokens = 1500,
+    onFallback,
+  }: PageAgentOptions,
+  signal?: AbortSignal,
+): Promise<Response> {
+  let answeredBy: string | undefined;
+  const named = models.map(({ name, model }): LanguageModelV4 => ({
+    specificationVersion: 'v4',
+    // Named as the env names it, so a fallback's log line matches the configuration.
+    provider: name.slice(0, name.indexOf('/')),
+    modelId: name.slice(name.indexOf('/') + 1),
+    supportedUrls: model.supportedUrls,
+    doGenerate: (options) => model.doGenerate(options),
+    doStream: async (options) => {
+      const result = await model.doStream(options);
+      answeredBy = name;
+      return result;
+    },
+  }));
+  const result = streamText({
+    model: fallbackModel(named, onFallback),
+    instructions,
+    messages: await convertToModelMessages(messages),
+    tools: {
+      ...pageTools(),
+      ...Object.fromEntries(serverTools.map((t) => [t.name, serverTool(t)])),
+      ...(views && renderViewTool()),
+    },
+    stopWhen: isStepCount(AGENT_MAX_STEPS),
+    maxOutputTokens,
+    // The chain is the retry: a second pass over every model only doubles the wait.
+    maxRetries: 0,
+    ...(signal && { abortSignal: signal }),
+  });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      stream: result.stream,
+      originalMessages: messages,
+      messageMetadata: ({ part }) =>
+        part.type === 'finish' && answeredBy
+          ? { model: answeredBy }
+          : undefined,
+      onError: () => 'The model could not answer.',
+    }),
+  });
+}
+
+export type AgentRequest =
+  | { ok: true; messages: UIMessage[] }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Reads a chat request, refusing what did not come from this site's own page or is too large,
+ * and keeping only the user and assistant turns' text and tool parts a page sends.
+ */
+export async function readAgentRequest(
+  request: Request,
+  { maxBody = AGENT_MAX_BODY, maxMessages = AGENT_MAX_MESSAGES } = {},
+): Promise<AgentRequest> {
+  const site = request.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin')
+    return { ok: false, status: 403, error: 'cross-site request' };
+  const text = await request.text();
+  if (text.length > maxBody)
+    return { ok: false, status: 413, error: 'conversation too large' };
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return { ok: false, status: 400, error: 'not JSON' };
+  }
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages) || messages.length === 0)
+    return { ok: false, status: 400, error: 'messages is required' };
+  if (messages.length > maxMessages)
+    return { ok: false, status: 413, error: 'conversation too long' };
+  const turns = (messages as Partial<UIMessage>[])
+    .filter(
+      (message) => message?.role === 'user' || message?.role === 'assistant',
+    )
+    .map((message) => ({
+      ...message,
+      parts: (Array.isArray(message.parts) ? message.parts : []).filter(
+        (part) =>
+          part?.type === 'text' ||
+          part?.type === 'step-start' ||
+          (typeof part?.type === 'string' && part.type.startsWith('tool-')),
+      ),
+    })) as UIMessage[];
+  if (turns.length === 0)
+    return { ok: false, status: 400, error: 'messages is required' };
+  return { ok: true, messages: turns };
+}
