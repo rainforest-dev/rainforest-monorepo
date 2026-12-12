@@ -6,10 +6,6 @@
     "**/*.css"
   ],
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.119",
-    "@ai-sdk/openai-compatible": "^3.0.104",
-    "@ai-sdk/provider": "4.0.40",
-    "@ai-sdk/react": "^4.0.200",
     "@modelcontextprotocol/sdk": "^1.32.0",
     "@rainforest-dev/book-tools": "workspace:*",
     "@rainforest-dev/dashboard-kit": "workspace:*",
@@ -17,6 +13,7 @@
     "@rainforest-dev/library-shell": "workspace:*",
     "@rainforest-dev/mcp-kit": "workspace:*",
     "@rainforest-dev/notebook-tools": "workspace:*",
+    "@rainforest-dev/page-agent": "workspace:*",
     "@rainforest-dev/rainforest-react": "workspace:*",
     "@rainforest-dev/rainforest-ui": "workspace:*",
     "@rainforest-dev/search": "workspace:*",

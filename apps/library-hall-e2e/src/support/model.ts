@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 /**
  * Stands in for a language model behind an OpenAI-compatible `/chat/completions`. It is a
- * script, not a model: it recognises the three requests the desk spec makes and plays the tool
+ * script, not a model: it recognises the four requests the desk spec makes and plays the tool
  * calls a model would, reading the controls' names from the snapshot it is handed back. The
  * model id `unavailable` always fails, so the chain's fallback has something to fall from.
  */
@@ -41,10 +41,40 @@ function choose(snapshot: SnapshotEntry[], label: RegExp) {
 export function scriptedReply(messages: ChatMessage[]): Reply {
   const lastUser = messages.map((m) => m.role).lastIndexOf('user');
   const request = textOf(messages[lastUser]?.content);
-  const results = messages
-    .slice(lastUser + 1)
-    .filter((m) => m.role === 'tool')
-    .map((m) => JSON.parse(textOf(m.content)) as unknown);
+  const answers = messages.slice(lastUser + 1).filter((m) => m.role === 'tool');
+
+  if (/總覽|overview/i.test(request)) {
+    // The first view breaks the catalog (a Stat with no value), as a model's sometimes does;
+    // the page refuses it and says why, and the second is the repair.
+    const stat = (value?: string) => ({
+      title: '館藏總覽',
+      spec: {
+        root: 'page',
+        elements: {
+          page: { type: 'Column', props: {}, children: ['total', 'shelves'] },
+          total: {
+            type: 'Stat',
+            props: { label: '館藏', ...(value && { value }) },
+          },
+          shelves: {
+            type: 'Table',
+            props: {
+              columns: ['館別', '數量'],
+              rows: [
+                ['書', '3'],
+                ['筆記本', '2'],
+              ],
+            },
+          },
+        },
+      },
+    });
+    if (answers.length === 0) return { tool: 'show_view', input: stat() };
+    if (answers.length === 1) return { tool: 'show_view', input: stat('8') };
+    return { text: '我把館藏整理成一張總覽。' };
+  }
+
+  const results = answers.map((m) => JSON.parse(textOf(m.content)) as unknown);
 
   if (/筆記本|notebooks/i.test(request)) {
     if (results.length === 0) return { tool: 'snapshot', input: {} };
