@@ -195,6 +195,18 @@ export function checkView(input: unknown): ViewCheck {
         issues.push(`elements.${id}: every row needs one cell per column`);
     }
   }
+  // A view is a tree: an element that is its own ancestor, or sits in two places, would have
+  // the renderer recurse without end or draw it twice.
+  const seen = new Set<string>();
+  const walk = (id: string) => {
+    if (seen.has(id)) {
+      issues.push(`elements.${id}: appears more than once in the tree`);
+      return;
+    }
+    seen.add(id);
+    for (const child of elements[id]?.children ?? []) walk(child);
+  };
+  if (elements[spec.root]) walk(spec.root);
   if (issues.length > 0) return { ok: false, issues };
   const catalog = viewCatalog.validate(spec);
   if (!catalog.success)

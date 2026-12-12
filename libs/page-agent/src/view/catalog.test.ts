@@ -77,6 +77,32 @@ describe('checkView', () => {
     if (!leaf.ok) expect(leaf.issues.join('\n')).toContain('takes no children');
   });
 
+  it('refuses a cycle and an element placed twice', () => {
+    const column = (children: string[]) => ({
+      type: 'Column',
+      props: {},
+      children,
+    });
+    const cycle = checkView({
+      title: 'x',
+      spec: { root: 'a', elements: { a: column(['b']), b: column(['a']) } },
+    });
+    expect(cycle).toMatchObject({ ok: false });
+    if (!cycle.ok) expect(cycle.issues.join('\n')).toContain('more than once');
+    expect(
+      checkView({
+        title: 'x',
+        spec: {
+          root: 'a',
+          elements: {
+            a: column(['d', 'd']),
+            d: { type: 'Divider', props: {} },
+          },
+        },
+      }).ok,
+    ).toBe(false);
+  });
+
   it('refuses a link that is neither a site path nor https', () => {
     for (const href of ['javascript:alert(1)', '//evil.example', 'http://a.b'])
       expect(
