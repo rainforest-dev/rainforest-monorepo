@@ -20,11 +20,14 @@ type Env = Record<string, string | undefined>;
 /** The prefix of the site assistant's env: `SITE_AGENT_MODELS`, `SITE_AGENT_LOCAL_URL`. */
 export const SITE_AGENT_ENV = 'SITE_AGENT';
 
-/** A visitor's messages per ten minutes, and everyone's together, on one server instance. */
+/**
+ * Per ten minutes, on one server instance. A question is a request whose last message is the
+ * visitor's; the page posts again after each tool call of the same question, and those count
+ * only against the looser request cap, so one busy question does not use up a visitor's turns.
+ */
 export const SITE_AGENT_LIMITS = {
-  perClient: 20,
-  total: 200,
-  windowMs: 10 * 60 * 1000,
+  questions: { perClient: 20, total: 200, windowMs: 10 * 60 * 1000 },
+  requests: { perClient: 160, total: 1600, windowMs: 10 * 60 * 1000 },
 };
 
 export const SITE_AGENT_PROMPT = `You are the assistant on the lab page of Rainforest Cheng's personal website. The page lists his work history, education and projects behind four controls, and you can read the same records with your profile tools.
@@ -65,7 +68,10 @@ export function siteAgentTools(): McpTool[] {
  */
 export function siteAgentHandlers(
   env: Env,
-  take = rateLimiter(SITE_AGENT_LIMITS),
+  limits = {
+    question: rateLimiter(SITE_AGENT_LIMITS.questions),
+    request: rateLimiter(SITE_AGENT_LIMITS.requests),
+  },
 ) {
   let chain: AgentModels | undefined;
   const models = (): AgentModels => {
@@ -92,7 +98,9 @@ export function siteAgentHandlers(
       const read = await readAgentRequest(request);
       if (!read.ok)
         return Response.json({ error: read.error }, { status: read.status });
-      const allowed = take(client);
+      const asked = read.messages.at(-1)?.role === 'user';
+      const within = limits.request(client);
+      const allowed = within.ok && asked ? limits.question(client) : within;
       if (!allowed.ok)
         return Response.json(
           { error: 'too many requests', scope: allowed.scope },

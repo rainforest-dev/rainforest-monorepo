@@ -278,6 +278,25 @@ describe('readAgentRequest', () => {
     });
   });
 
+  it('counts the cap in bytes and refuses a declared size unread', async () => {
+    // Under the cap in characters, over it in UTF-8 bytes.
+    const wide = '館'.repeat(Math.ceil(AGENT_MAX_BODY / 3) + 1);
+    const read = await readAgentRequest(
+      new Request('https://library.test/api/agent', {
+        method: 'POST',
+        body: JSON.stringify({ messages: [user(wide)] }),
+      }),
+    );
+    expect(read).toMatchObject({ ok: false, status: 413 });
+    const text = vi.fn(async () => '{}');
+    const declared = await readAgentRequest({
+      headers: new Headers({ 'content-length': String(AGENT_MAX_BODY + 1) }),
+      text,
+    } as unknown as Request);
+    expect(declared).toMatchObject({ ok: false, status: 413 });
+    expect(text).not.toHaveBeenCalled();
+  });
+
   it('refuses a conversation past the cap', async () => {
     const messages = Array.from({ length: AGENT_MAX_MESSAGES + 1 }, () =>
       user('hi'),

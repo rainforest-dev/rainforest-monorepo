@@ -17,6 +17,8 @@ export interface PageAgentChatLabels {
   off: string;
   error: string;
   tooLong: string;
+  /** Shown when the server answers 429. Falls back to `error`. */
+  limited?: string;
   newChat: string;
   you: string;
   assistant: string;
@@ -43,7 +45,7 @@ export function PageAgentChat({
   labels: PageAgentChatLabels;
   className?: string;
 }) {
-  const { messages, models, off, busy, tooLong, error } = chat;
+  const { messages, models, off, busy, tooLong, limited, error } = chat;
   const [input, setInput] = useState('');
   const log = useRef<HTMLDivElement>(null);
 
@@ -147,6 +149,11 @@ export function PageAgentChat({
               {labels.newChat}
             </Button>
           </div>
+        )}
+        {limited && !busy && (
+          <p role="alert" className="text-destructive">
+            {labels.limited ?? labels.error}
+          </p>
         )}
         {error && (
           <p role="alert" className="text-destructive">

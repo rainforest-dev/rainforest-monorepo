@@ -55,6 +55,7 @@ function useAgentModels(api: string): string[] | null {
 export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   const models = useAgentModels(api);
   const [tooLong, setTooLong] = useState(false);
+  const [limited, setLimited] = useState(false);
   const [view, setView] = useState<PageView | null>(null);
   const turn = useRef(new AbortController());
 
@@ -68,6 +69,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
         fetch: async (input, init) => {
           const response = await fetch(input, init);
           if (response.status === 413) setTooLong(true);
+          setLimited(response.status === 429);
           return response;
         },
       }),
@@ -141,12 +143,14 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     ready,
     /** The conversation outgrew the server's cap; only `reset` gets it going again. */
     tooLong,
+    /** The server refused the last request as one too many; a later one may pass. */
+    limited,
     /** The latest view the agent generated, until the reader closes it. */
     view,
     closeView() {
       setView(null);
     },
-    error: tooLong ? undefined : error,
+    error: tooLong || limited ? undefined : error,
     send(text: string) {
       const trimmed = text.trim();
       if (!trimmed || !ready) return false;
@@ -161,6 +165,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     reset() {
       setMessages([]);
       setTooLong(false);
+      setLimited(false);
       setView(null);
     },
   };

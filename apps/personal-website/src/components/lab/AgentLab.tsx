@@ -70,6 +70,8 @@ const CHAT_LABELS: PageAgentChatLabels = {
   stop: 'Stop',
   off: 'No model is set up on this server, so the assistant is off. The controls still work by hand.',
   error: 'The assistant could not answer. Try again in a little while.',
+  limited:
+    'That is a lot of questions in a short time. Try again in a few minutes.',
   tooLong: 'This conversation has grown too long to continue.',
   newChat: 'Start a new conversation',
   you: 'You',

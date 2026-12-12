@@ -184,6 +184,22 @@ describe('usePageAgentChat', () => {
     expect(result.current.messages).toEqual([]);
   });
 
+  it('says so when the server answers 429, and clears it on the next good reply', async () => {
+    serve(scripted(text('unused')), 429);
+    const { result } = await ready();
+    act(() => {
+      result.current.send('one more');
+    });
+    await waitFor(() => expect(result.current.limited).toBe(true));
+    expect(result.current.error).toBeUndefined();
+    serve(scripted(text('Here you go.')));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    act(() => {
+      result.current.send('again');
+    });
+    await waitFor(() => expect(result.current.limited).toBe(false));
+  });
+
   it('is off when the server names no model', async () => {
     vi.stubGlobal(
       'fetch',

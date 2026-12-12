@@ -133,9 +133,16 @@ export async function readAgentRequest(
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin')
     return { ok: false, status: 403, error: 'cross-site request' };
+  const tooLarge = {
+    ok: false,
+    status: 413,
+    error: 'conversation too large',
+  } as const;
+  // A body that declares itself too large is refused unread; the bytes are counted either way.
+  if (Number(request.headers.get('content-length')) > AGENT_MAX_BODY)
+    return tooLarge;
   const text = await request.text();
-  if (text.length > AGENT_MAX_BODY)
-    return { ok: false, status: 413, error: 'conversation too large' };
+  if (new TextEncoder().encode(text).length > AGENT_MAX_BODY) return tooLarge;
   let body: unknown;
   try {
     body = JSON.parse(text);
