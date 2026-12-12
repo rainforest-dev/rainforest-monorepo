@@ -1,7 +1,11 @@
 'use client';
 
 import { useLibraryT } from '@rainforest-dev/library-shell';
-import { PAGE_TOOLS, usePageAgentChat } from '@rainforest-dev/page-agent/react';
+import {
+  PAGE_TOOLS,
+  type usePageAgentChat,
+  VIEW_TOOL,
+} from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
 import { getToolName, isToolUIPart } from 'ai';
@@ -9,9 +13,8 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { HALL_NAMESPACE } from '@/locales';
 
-import { agent } from './agent';
-
-const SERVER_TOOLS: readonly string[] = ['search_library'];
+/** Tools with a line of their own in the chat, besides the page's three. */
+const NAMED_TOOLS: readonly string[] = ['search_library', VIEW_TOOL];
 
 const BUTTON =
   'focus-visible:outline-ring h-9 shrink-0 rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 data-disabled:opacity-50';
@@ -21,9 +24,12 @@ const BUTTON =
  * bridge, and the result goes back with the next request. Its own controls are hidden from the
  * bridge, so the assistant cannot type into its own box.
  */
-export function DeskChat() {
+export function DeskChat({
+  chat,
+}: {
+  chat: ReturnType<typeof usePageAgentChat>;
+}) {
   const t = useLibraryT(HALL_NAMESPACE);
-  const chat = usePageAgentChat({ api: '/api/agent', agent });
   const { messages, models, off, busy, tooLong, error } = chat;
   const [input, setInput] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -45,7 +51,7 @@ export function DeskChat() {
       return (part.output as { ok?: boolean } | null)?.ok === false
         ? t('desk.chat.tools.actFailed')
         : t('desk.chat.tools.act');
-    return PAGE_TOOLS.includes(name) || SERVER_TOOLS.includes(name)
+    return PAGE_TOOLS.includes(name) || NAMED_TOOLS.includes(name)
       ? t(`desk.chat.tools.${name}`)
       : name;
   };

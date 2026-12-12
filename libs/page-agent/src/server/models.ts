@@ -46,7 +46,7 @@ export function agentModels(env: Env, prefix: string): AgentModels {
       if (apiKey) models.push({ name, model: createAnthropic({ apiKey })(id) });
       else skipped.push(`${name}: ${ANTHROPIC_KEY_ENV} is not set`);
     } else if (provider === 'local') {
-      const baseURL = env[LOCAL_URL_ENV]?.trim().replace(/\/+$/, '');
+      const baseURL = withoutTrailingSlashes(env[LOCAL_URL_ENV]?.trim());
       const apiKey = env[LOCAL_KEY_ENV]?.trim();
       if (baseURL)
         models.push({
@@ -63,4 +63,12 @@ export function agentModels(env: Env, prefix: string): AgentModels {
     }
   }
   return { models, skipped };
+}
+
+/** A base URL without the slashes at its end. A loop, not a regex: `/\/+$/` backtracks. */
+function withoutTrailingSlashes(url: string | undefined): string | undefined {
+  if (!url) return url;
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
 }

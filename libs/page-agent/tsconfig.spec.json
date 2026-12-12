@@ -4,9 +4,10 @@
     "outDir": "./out-tsc/vitest",
     "lib": ["ES2022", "DOM"],
     "types": ["vitest/globals", "node"],
+    "jsx": "react-jsx",
     "ignoreDeprecations": "6.0"
   },
-  "include": ["vite.config.ts", "src/**/*.test.ts", "src/**/*.ts"],
+  "include": ["vite.config.ts", "src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
       "path": "./tsconfig.lib.json"

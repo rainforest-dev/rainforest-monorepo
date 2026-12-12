@@ -12,6 +12,7 @@ import {
   pageAgentResponse,
   pageTools,
   readAgentRequest,
+  viewTool,
 } from './agent';
 
 const finish = (reason: 'stop' | 'tool-calls') =>
@@ -173,6 +174,63 @@ describe('pageAgentResponse', () => {
     expect(body).toContain('from the fallback');
     expect(body).toContain('"model":"local/b"');
     expect(onFallback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('show_view', () => {
+  const options = {
+    instructions: 'You are the assistant on the desk page.',
+    serverTools: [search],
+  };
+
+  it('is offered only when the page draws views, with the catalog in its description', async () => {
+    const off = scripted('a', text('ok'));
+    await (
+      await pageAgentResponse([user('hi')], {
+        ...options,
+        models: [{ name: 'test/a', model: off }],
+      })
+    ).text();
+    expect(off.doStreamCalls[0].tools?.map((tool) => tool.name)).not.toContain(
+      'show_view',
+    );
+
+    const on = scripted('a', text('ok'));
+    await (
+      await pageAgentResponse([user('hi')], {
+        ...options,
+        views: true,
+        models: [{ name: 'test/a', model: on }],
+      })
+    ).text();
+    const tool = on.doStreamCalls[0].tools?.find(
+      (candidate) => candidate.name === 'show_view',
+    );
+    expect(tool && 'description' in tool && tool.description).toContain(
+      '- Table:',
+    );
+  });
+
+  it('hands the view to the browser to check and draw', async () => {
+    const model = scripted(
+      'a',
+      call('show_view', {
+        title: 'One number',
+        spec: {
+          root: 'a',
+          elements: { a: { type: 'Stat', props: { label: 'x', value: '1' } } },
+        },
+      }),
+    );
+    const response = await pageAgentResponse([user('show me')], {
+      ...options,
+      views: true,
+      models: [{ name: 'test/a', model }],
+    });
+    const body = await response.text();
+    expect(body).toContain('"toolName":"show_view"');
+    expect(body).not.toContain('tool-output-available');
+    expect(viewTool().execute).toBeUndefined();
   });
 });
 

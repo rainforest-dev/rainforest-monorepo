@@ -143,6 +143,10 @@ export const en: Translation<typeof zh> = {
     empty: 'Nothing matches these controls.',
     more_one: '{{count}} more is not shown. Narrow the search to see it.',
     more_other: '{{count}} more are not shown. Narrow the search to see them.',
+    generated: {
+      label: 'Made for you by the assistant',
+      close: 'Close the generated view',
+    },
     chat: {
       title: 'Assistant',
       intro:
@@ -164,6 +168,7 @@ export const en: Translation<typeof zh> = {
         act: 'Changed the page',
         actFailed: 'Could not change the page',
         search_library: 'Searched the library',
+        show_view: 'Drew a view',
         failed: 'A tool failed',
       },
       suggestions: [

@@ -11,13 +11,19 @@
     "module": "ESNext",
     "lib": ["ES2022", "DOM"],
     "types": ["node"],
+    "jsx": "react-jsx",
     "ignoreDeprecations": "6.0"
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
       "path": "../mcp-kit/tsconfig.lib.json"
     }
   ],
-  "exclude": ["vite.config.ts", "src/**/*.test.ts", "src/**/*.spec.ts"]
+  "exclude": [
+    "vite.config.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.spec.ts"
+  ]
 }

@@ -1,3 +1,5 @@
+import { copyFileSync } from 'node:fs';
+
 import * as path from 'path';
 import dts from 'vite-plugin-dts';
 import { defineConfig } from 'vitest/config';
@@ -10,6 +12,17 @@ export default defineConfig({
       entryRoot: 'src',
       tsconfigPath: path.join(__dirname, 'tsconfig.lib.json'),
     }),
+    {
+      // Consumers' Tailwind scans dist through tailwind.css.
+      name: 'copy-css',
+      apply: 'build',
+      closeBundle() {
+        copyFileSync(
+          path.join(__dirname, 'src/tailwind.css'),
+          path.join(__dirname, 'dist/tailwind.css'),
+        );
+      },
+    },
   ],
   build: {
     outDir: './dist',
@@ -22,11 +35,12 @@ export default defineConfig({
     },
     ssr: true,
   },
+  oxc: { jsx: { runtime: 'automatic' } },
   test: {
     watch: false,
     globals: true,
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     reporters: ['default'],
     coverage: {
       reportsDirectory: '../../coverage/libs/page-agent',

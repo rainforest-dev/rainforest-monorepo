@@ -15,6 +15,7 @@ import {
 } from 'ai';
 import { z } from 'zod';
 
+import { viewComponentGuide, viewInput } from '../view/catalog';
 import { type FallbackEvent, fallbackModel } from './fallback';
 import type { AgentModel } from './models';
 
@@ -36,6 +37,23 @@ export function pageTools(): ToolSet {
   );
 }
 
+/**
+ * `show_view`: the model hands the page a view built from the catalog, as a json-render spec.
+ * It has no `execute`; the browser checks the spec, draws it, and answers with what was wrong.
+ */
+export function viewTool(): ToolSet[string] {
+  return tool({
+    description: [
+      'Show the reader a generated view (a small page of cards, stats, tables, charts, lists) when seeing the data laid out helps more than a sentence would.',
+      'Pass a title and a spec: { root: "<element id>", elements: { "<id>": { type, props, children: ["<id>", ...] } } }. Every id in children must be a key of elements.',
+      'Fill it with real data you already read with your other tools; never invent values. A new call replaces the view on screen.',
+      'Components:',
+      viewComponentGuide(),
+    ].join('\n'),
+    inputSchema: viewInput,
+  });
+}
+
 /** A tool this server already serves over MCP, run here for the page agent. */
 export function serverTool(mcp: McpTool): ToolSet[string] {
   return tool({
@@ -51,13 +69,15 @@ export interface PageAgentOptions {
   models: readonly AgentModel[];
   /** Tools that run on the server, next to the page's own. */
   serverTools: readonly McpTool[];
+  /** Let the agent generate views with `show_view`. The page must draw them (`PageAgentView`). */
+  views?: boolean;
   onFallback?: (event: FallbackEvent) => void;
 }
 
 /** One reply of a page agent as a UI message stream, from the first model of the chain that answers. */
 export async function pageAgentResponse(
   messages: UIMessage[],
-  { instructions, models, serverTools, onFallback }: PageAgentOptions,
+  { instructions, models, serverTools, views, onFallback }: PageAgentOptions,
   signal?: AbortSignal,
 ): Promise<Response> {
   let answeredBy: string | undefined;
@@ -80,10 +100,11 @@ export async function pageAgentResponse(
     messages: await convertToModelMessages(messages),
     tools: {
       ...pageTools(),
+      ...(views && { show_view: viewTool() }),
       ...Object.fromEntries(serverTools.map((t) => [t.name, serverTool(t)])),
     },
     stopWhen: isStepCount(AGENT_MAX_STEPS),
-    maxOutputTokens: 1500,
+    maxOutputTokens: views ? 4000 : 1500,
     // The chain is the retry: a second pass over every model only doubles the wait.
     maxRetries: 0,
     ...(signal && { abortSignal: signal }),

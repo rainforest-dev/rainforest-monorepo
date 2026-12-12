@@ -138,6 +138,10 @@ export const zh = {
     empty: '沒有符合這些條件的館藏。',
     more_one: '還有 {{count}} 項沒列出，縮小搜尋範圍就看得到。',
     more_other: '還有 {{count}} 項沒列出，縮小搜尋範圍就看得到。',
+    generated: {
+      label: '助理為你產生的畫面',
+      close: '關閉產生的畫面',
+    },
     chat: {
       title: '助理',
       intro: '可以問問題、問圖書館裡有什麼，或請它調整這一頁。',
@@ -158,6 +162,7 @@ export const zh = {
         act: '調整了頁面',
         actFailed: '沒能調整頁面',
         search_library: '搜尋了圖書館',
+        show_view: '產生了畫面',
         failed: '工具執行失敗',
       },
       suggestions: [

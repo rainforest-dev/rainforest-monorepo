@@ -7,6 +7,7 @@ import {
 } from 'ai';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { checkView, type PageView } from '../view/catalog';
 import { trimPageReads } from './trim';
 
 export type PageAgentMessage = UIMessage<{ model?: string }>;
@@ -15,6 +16,8 @@ type PageTool = 'snapshot' | 'query' | 'act';
 
 /** The bridge's own tools: the server declares them, and the browser runs them. */
 export const PAGE_TOOLS: readonly string[] = ['snapshot', 'query', 'act'];
+/** The tool that hands the page a generated view. */
+export const VIEW_TOOL = 'show_view';
 
 export interface PageAgentChatOptions {
   /** The route that serves `GET` (which models answer) and `POST` (one reply). */
@@ -52,6 +55,7 @@ function useAgentModels(api: string): string[] | null {
 export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   const models = useAgentModels(api);
   const [tooLong, setTooLong] = useState(false);
+  const [view, setView] = useState<PageView | null>(null);
   const turn = useRef(new AbortController());
 
   const transport = useMemo(
@@ -82,7 +86,28 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     transport,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
-      if (toolCall.dynamic || !PAGE_TOOLS.includes(toolCall.toolName)) return;
+      if (toolCall.dynamic) return;
+      if (toolCall.toolName === VIEW_TOOL) {
+        // A view that breaks the catalog goes back as an error, so the model repairs it.
+        const checked = checkView(toolCall.input);
+        if (checked.ok) setView(checked.view);
+        void addToolOutput(
+          checked.ok
+            ? {
+                tool: VIEW_TOOL,
+                toolCallId: toolCall.toolCallId,
+                output: { shown: true },
+              }
+            : {
+                tool: VIEW_TOOL,
+                toolCallId: toolCall.toolCallId,
+                state: 'output-error',
+                errorText: `The view was not shown. Fix these and call show_view again:\n${checked.issues.slice(0, 12).join('\n')}`,
+              },
+        );
+        return;
+      }
+      if (!PAGE_TOOLS.includes(toolCall.toolName)) return;
       const tool = toolCall.toolName as PageTool;
       try {
         const output =
@@ -116,6 +141,11 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     ready,
     /** The conversation outgrew the server's cap; only `reset` gets it going again. */
     tooLong,
+    /** The latest view the agent generated, until the reader closes it. */
+    view,
+    closeView() {
+      setView(null);
+    },
     error: tooLong ? undefined : error,
     send(text: string) {
       const trimmed = text.trim();
@@ -131,6 +161,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     reset() {
       setMessages([]);
       setTooLong(false);
+      setView(null);
     },
   };
 }
