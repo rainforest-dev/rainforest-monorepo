@@ -42,9 +42,6 @@
   ],
   "references": [
     {
-      "path": "../../libs/web-ai"
-    },
-    {
       "path": "../../libs/search"
     },
     {

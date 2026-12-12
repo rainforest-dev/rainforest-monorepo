@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 
+import { handleModel } from './model';
+
 /**
  * Stands in for every collection app: each serves its shelf at `<basePath>/api/hall-items` and
  * its search at `<basePath>/api/library-search`.
@@ -115,6 +117,7 @@ export function startCollections(): Promise<() => Promise<void>> {
     };
     const url = new URL(req.url ?? '/', COLLECTIONS_ORIGIN);
     const q = url.searchParams.get('q') ?? '';
+    if (handleModel(req, res, url.pathname)) return;
     if (url.pathname === '/books/api/hall-items')
       return send(200, { items: BOOKS });
     if (url.pathname === '/notebooks/api/hall-items')
