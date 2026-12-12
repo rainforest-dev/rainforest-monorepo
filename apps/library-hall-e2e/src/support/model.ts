@@ -95,7 +95,8 @@ export function handleModel(
     const body = JSON.parse(raw) as { model: string; messages: ChatMessage[] };
     if (body.model === MODEL_DOWN) {
       res.writeHead(503, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ error: { message: 'overloaded' } }));
+      res.end(JSON.stringify({ error: { message: 'overloaded' } }));
+      return;
     }
     const reply = scriptedReply(body.messages);
     const chunk = (delta: object, finish: string | null) =>
