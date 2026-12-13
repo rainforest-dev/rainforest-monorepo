@@ -78,31 +78,34 @@ const xDefaultHref = isLocalized
         window.addEventListener('pageshow', (e) => {
           if (e.persisted) applyTo(document.documentElement);
         });
+        // Stores and applies a theme preference. Also called by the WebMCP
+        // `set_theme` tool (src/utils/ai/site-tools.ts), so a visitor's agent
+        // and the settings menu go through one path.
+        window.__setThemePref = function (val) {
+          if (ORDER.indexOf(val) < 0) return false;
+          try {
+            localStorage.setItem('theme', val);
+          } catch (err) {
+            // ignore storage failures (private mode, disabled cookies)
+          }
+          const commit = () => applyTo(document.documentElement);
+          // Cross-fade the scheme change via the View Transitions API,
+          // respecting reduced-motion; instant swap where unsupported.
+          const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (document.startViewTransition && !reduce) {
+            document.startViewTransition(commit);
+          } else {
+            commit();
+          }
+          return true;
+        };
         document.addEventListener('click', (e) => {
           const target = e.target;
           const setBtn = target.closest && target.closest('[data-theme-set]');
           if (setBtn) {
-            const val = setBtn.getAttribute('data-theme-set');
             const d = setBtn.closest('details');
             if (d) d.open = false;
-            if (ORDER.indexOf(val) >= 0) {
-              try {
-                localStorage.setItem('theme', val);
-              } catch (err) {
-                // ignore storage failures (private mode, disabled cookies)
-              }
-              const commit = () => applyTo(document.documentElement);
-              // Cross-fade the scheme change via the View Transitions API,
-              // respecting reduced-motion; instant swap where unsupported.
-              const reduce = matchMedia(
-                '(prefers-reduced-motion: reduce)',
-              ).matches;
-              if (document.startViewTransition && !reduce) {
-                document.startViewTransition(commit);
-              } else {
-                commit();
-              }
-            }
+            window.__setThemePref(setBtn.getAttribute('data-theme-set'));
             return;
           }
           // Click outside an open popover menu closes it.

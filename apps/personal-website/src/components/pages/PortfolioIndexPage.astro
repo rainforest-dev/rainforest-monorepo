@@ -11,6 +11,7 @@ import {
   hasCaseStudy,
 } from '@rainforest-dev/personal-portfolio/content';
 import { useTranslation } from '@utils/i18n';
+import { joinStack } from '@utils/portfolio-filter';
 import { getRelativeLocaleUrl } from 'astro:i18n';
 
 // Shared renderer for the portfolio index, used by /portfolio (default locale)
@@ -45,6 +46,25 @@ const slugOf = (p: ResolvedProject) => p.id.split('/').pop()!;
   <main class="mx-auto max-w-4xl px-6 py-20">
     <h1 class="mb-2 text-4xl">{t('title')}</h1>
     <p class="text-foreground/70 mb-10 max-w-2xl">{description}</p>
+    {
+      /* Shown by applyPortfolioFilter when `?tech=` (or the WebMCP filter_portfolio tool)
+        narrows the list. The link clears the filter without JS too. */
+    }
+    <p
+      class="bg-muted text-muted-foreground -mt-4 mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-4 py-2 text-sm"
+      data-portfolio-filter
+      hidden
+    >
+      <span>
+        {t('filtered-by')}
+        <strong class="text-foreground" data-filter-value></strong>
+      </span>
+      <a
+        class="text-primary underline-offset-4 hover:underline"
+        href={getRelativeLocaleUrl(lang, '/portfolio')}
+        data-filter-clear>{t('clear-filter')}</a
+      >
+    </p>
     <ul class="grid gap-6 md:grid-cols-2">
       {
         projects.map((p) => {
@@ -62,6 +82,9 @@ const slugOf = (p: ResolvedProject) => p.id.split('/').pop()!;
             <li
               class="bg-card flex flex-col gap-4 rounded-lg border p-6 transition-shadow hover:shadow-md"
               data-project={study ? slug : undefined}
+              data-project-card
+              data-title={title}
+              data-stack={joinStack(stack)}
             >
               <h2
                 class="text-2xl"
@@ -97,3 +120,17 @@ const slugOf = (p: ResolvedProject) => p.id.split('/').pop()!;
     </ul>
   </main>
 </Layout>
+
+<script>
+  import {
+    applyPortfolioFilter,
+    filterFromUrl,
+    hasPortfolio,
+  } from '@utils/portfolio-filter';
+
+  // astro:page-load fires on the first load and after every ClientRouter navigation.
+  document.addEventListener('astro:page-load', () => {
+    if (!hasPortfolio(document)) return;
+    applyPortfolioFilter(document, filterFromUrl(new URL(location.href)));
+  });
+</script>

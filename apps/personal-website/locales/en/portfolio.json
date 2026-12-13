@@ -4,5 +4,7 @@
   "case-study": "Case study",
   "back": "Back to portfolio",
   "view-case-study": "View case study",
-  "summary": "Summary"
+  "summary": "Summary",
+  "filtered-by": "Showing projects built with",
+  "clear-filter": "Show all"
 }
