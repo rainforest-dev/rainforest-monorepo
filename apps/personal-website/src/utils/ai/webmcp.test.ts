@@ -95,3 +95,67 @@ describe('registerAgentTools', () => {
     expect(secondSignal.aborted).toBe(false);
   });
 });
+
+describe('registerAgentTools on the current WebMCP API', () => {
+  const define = (target: object, registerTool: unknown) =>
+    Object.defineProperty(target, 'modelContext', {
+      configurable: true,
+      value: { registerTool },
+    });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'modelContext');
+  });
+
+  it('keeps a tool’s own annotations and defaults the rest to read-only', () => {
+    const registerTool = vi.fn();
+    define(document, registerTool);
+
+    registerAgentTools([
+      ...TOOLS,
+      {
+        ...TOOLS[0],
+        name: 'set_theme',
+        annotations: { readOnlyHint: false, consequentialHint: false },
+      },
+    ]);
+
+    expect(registerTool.mock.calls[0][0].annotations).toEqual({
+      readOnlyHint: true,
+    });
+    expect(registerTool.mock.calls[1][0].annotations).toEqual({
+      readOnlyHint: false,
+      consequentialHint: false,
+    });
+  });
+
+  it('falls back to navigator.modelContext, which Chrome 148 to 151 expose', () => {
+    const registerTool = vi.fn();
+    define(navigator, registerTool);
+
+    expect(registerAgentTools(TOOLS).registered).toBe(true);
+    expect(registerTool).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a rejected registration out of the page and registers the rest', async () => {
+    // registerTool returns a Promise since Chrome 151; an unhandled rejection would surface
+    // as a page error for something the visitor never asked for.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const registerTool = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('duplicate'))
+      .mockResolvedValue(undefined);
+    define(document, registerTool);
+
+    registerAgentTools([...TOOLS, { ...TOOLS[0], name: 'get_projects' }]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(registerTool).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      'WebMCP: could not register get_skills',
+      expect.any(Error),
+    );
+    warn.mockRestore();
+  });
+});

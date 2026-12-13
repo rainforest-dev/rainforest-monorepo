@@ -48,6 +48,9 @@ vi.mock('@/mcp/catalog', () => ({
   ],
 }));
 
+// Astro's virtual module exists only inside an Astro build.
+vi.mock('astro:transitions/client', () => ({ navigate: vi.fn() }));
+
 const { default: CommandPalette } = await import('./CommandPalette.vue');
 
 const RECORDS = [
