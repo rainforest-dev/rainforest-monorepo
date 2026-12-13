@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { joinStack } from './portfolio-filter';
 import type { Searchable } from './search';
-import { createSiteTools, localizedPath } from './site-tools';
+import { createSiteTools, localizedPath, sameSitePath } from './site-tools';
 
 const RECORDS: Searchable[] = [
   {
@@ -251,5 +251,35 @@ describe('get_page', () => {
       theme: { preference: 'dark', shown: 'dark' },
       portfolio: { filter: 'React', technologies: ['React'] },
     });
+  });
+});
+
+describe('sameSitePath', () => {
+  it('keeps a path on this origin', () => {
+    expect(sameSitePath('/zh/portfolio?tech=Vue#top')).toBe(
+      '/zh/portfolio?tech=Vue#top',
+    );
+    expect(sameSitePath(`${location.origin}/resume`)).toBe('/resume');
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'https://evil.example/',
+    '//evil.example/x',
+    'data:text/html,hi',
+  ])('refuses %s', (href) => {
+    expect(sameSitePath(href)).toBeNull();
+  });
+
+  it('stops set_language from following a header link off the site', () => {
+    document.body.innerHTML =
+      '<a data-lang-switch="zh" href="javascript:alert(1)">中</a>';
+    const { tool, navigate } = setup();
+
+    expect(() => tool('set_language').execute({ language: 'zh' })).toThrow(
+      /Not a page on this site/,
+    );
+    vi.runAllTimers();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

@@ -72,10 +72,31 @@ export function localizedPath(href: string, lang: Lang): string | null {
 /** Runs after the tool has returned, so the agent gets its answer before the page moves. */
 const later = (fn: () => void) => setTimeout(fn, 0);
 
+/**
+ * `href` as a path on this origin, or null for anything else (another host, `javascript:`,
+ * `data:`). Every navigation goes through this, so no tool can leave the site whatever a
+ * link or the current URL holds.
+ */
+export function sameSitePath(href: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(href, location.origin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== location.origin) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function createSiteTools({
   records,
-  navigate = (href) => location.assign(href),
+  navigate: go = (path) => location.assign(path),
 }: SiteToolsOptions): AgentTool[] {
+  const navigate = (href: string) => {
+    const path = sameSitePath(href);
+    if (path === null) throw new Error(`Not a page on this site: ${href}`);
+    later(() => go(path));
+  };
   const byId = new Map(records.map((record) => [record.id, record]));
   const home = (lang: Lang) => (lang === 'zh' ? '/zh/' : '/');
   const portfolioPath = () =>
@@ -152,7 +173,7 @@ export function createSiteTools({
           link?.getAttribute('href') ??
           localizedPath(location.pathname + location.search, lang) ??
           home(lang);
-        later(() => navigate(href));
+        navigate(href);
         return `Switching to ${lang}: ${href}`;
       },
     },
@@ -183,7 +204,7 @@ export function createSiteTools({
             wanted,
           );
           const href = target.pathname + target.search;
-          later(() => navigate(href));
+          navigate(href);
           return `Opening the portfolio${wanted ? ` filtered by ${wanted}` : ''}: ${href}`;
         }
 
@@ -241,7 +262,7 @@ export function createSiteTools({
         if (!record)
           throw new Error(`Unknown id ${String(id)}; use search_site`);
         const href = localizedPath(record.href, currentLang()) ?? record.href;
-        later(() => navigate(href));
+        navigate(href);
         return `Opening ${record.title}: ${href}`;
       },
     },

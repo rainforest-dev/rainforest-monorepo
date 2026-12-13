@@ -79,7 +79,7 @@ const xDefaultHref = isLocalized
           if (e.persisted) applyTo(document.documentElement);
         });
         // Stores and applies a theme preference. Also called by the WebMCP
-        // `set_theme` tool (src/utils/ai/site-tools.ts), so a visitor's agent
+        // `set_theme` tool (src/utils/site-tools.ts), so a visitor's agent
         // and the settings menu go through one path.
         window.__setThemePref = function (val) {
           if (ORDER.indexOf(val) < 0) return false;
