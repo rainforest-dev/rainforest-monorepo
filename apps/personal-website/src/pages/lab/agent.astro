@@ -10,8 +10,7 @@ import { createSiteTools } from '@utils/site-tools';
 import { PROFILE_TOOLS } from '@/mcp/catalog';
 import { MCP_TOOLS } from '@/mcp/handler';
 
-// Set to the recording's public path once it is captured (a real WebMCP Chrome on the mini).
-const DEMO_VIDEO: string | undefined = undefined;
+const DEMO_VIDEO: string | undefined = '/lab/agent-demo.mp4';
 
 const site = Astro.site ?? new URL('https://rainforest.tools');
 const mcpEndpoint = new URL('/mcp', site).href;
