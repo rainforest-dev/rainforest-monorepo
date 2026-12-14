@@ -1,0 +1,47 @@
+---
+// The records are read at build time; only /api/agent runs per request.
+export const prerender = true;
+
+import Layout from '@layouts/index.astro';
+import {
+  getEducation,
+  getProjects,
+  getWorkExperience,
+} from '@rainforest-dev/personal-data';
+import { hasCaseStudy } from '@rainforest-dev/personal-portfolio/content';
+
+import AgentLab from '@/components/lab/AgentLab';
+import { labItems } from '@/lab/agent/items';
+
+const [work, education, projects] = await Promise.all([
+  getWorkExperience({ lang: 'en' }),
+  getEducation({ lang: 'en' }),
+  getProjects({ lang: 'en' }),
+]);
+const items = labItems(work, education, projects, (slug) =>
+  hasCaseStudy(slug) ? `/portfolio/${slug}` : undefined,
+);
+---
+
+<Layout
+  title="Lab: page agent"
+  description="An assistant that can answer from this site's records, work the page's controls, or draw a view."
+  shell
+>
+  <main class="mx-auto w-full max-w-[96rem] px-4 py-8 lg:px-6">
+    <header class="mb-6 flex max-w-3xl flex-col gap-2">
+      <p
+        class="text-muted-foreground font-sans text-xs uppercase tracking-wide"
+      >
+        Lab
+      </p>
+      <h1 class="text-3xl font-semibold">Page agent</h1>
+      <p class="text-muted-foreground">
+        The same records as the rest of this site, behind four controls. The
+        assistant picks the lightest way to help: answer in words, work these
+        controls for you, or draw a view of the records.
+      </p>
+    </header>
+    <AgentLab items={items} client:load />
+  </main>
+</Layout>

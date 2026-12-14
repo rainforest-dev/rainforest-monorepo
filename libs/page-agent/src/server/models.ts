@@ -4,10 +4,7 @@ import type { LanguageModelV4 } from '@ai-sdk/provider';
 
 type Env = Record<string, string | undefined>;
 
-export const MODELS_ENV = 'DESK_AGENT_MODELS';
 export const ANTHROPIC_KEY_ENV = 'ANTHROPIC_API_KEY';
-export const LOCAL_URL_ENV = 'DESK_AGENT_LOCAL_URL';
-export const LOCAL_KEY_ENV = 'DESK_AGENT_LOCAL_KEY';
 
 export interface AgentModel {
   /** `provider/model`, as written in the env. */
@@ -22,12 +19,16 @@ export interface AgentModels {
 }
 
 /**
- * The desk agent's model chain, first to last, from `DESK_AGENT_MODELS`: a comma list of
+ * A page agent's model chain, first to last, from `<prefix>_MODELS`: a comma list of
  * `anthropic/<model>` (needs `ANTHROPIC_API_KEY`) and `local/<model>`, any OpenAI-compatible
- * server such as Ollama at `DESK_AGENT_LOCAL_URL`. An entry that lacks its settings is skipped,
- * so one env line can name the whole chain on every machine.
+ * server such as Ollama at `<prefix>_LOCAL_URL` (key, if it wants one, in `<prefix>_LOCAL_KEY`).
+ * An entry that lacks its settings is skipped, so one env line can name the whole chain on
+ * every machine. Each app passes its own prefix, such as `DESK_AGENT`.
  */
-export function agentModels(env: Env): AgentModels {
+export function agentModels(env: Env, prefix: string): AgentModels {
+  const MODELS_ENV = `${prefix}_MODELS`;
+  const LOCAL_URL_ENV = `${prefix}_LOCAL_URL`;
+  const LOCAL_KEY_ENV = `${prefix}_LOCAL_KEY`;
   const models: AgentModel[] = [];
   const skipped: string[] = [];
   const names = (env[MODELS_ENV] ?? '')
@@ -45,7 +46,7 @@ export function agentModels(env: Env): AgentModels {
       if (apiKey) models.push({ name, model: createAnthropic({ apiKey })(id) });
       else skipped.push(`${name}: ${ANTHROPIC_KEY_ENV} is not set`);
     } else if (provider === 'local') {
-      const baseURL = env[LOCAL_URL_ENV]?.trim().replace(/\/+$/, '');
+      const baseURL = withoutTrailingSlashes(env[LOCAL_URL_ENV]?.trim());
       const apiKey = env[LOCAL_KEY_ENV]?.trim();
       if (baseURL)
         models.push({
@@ -62,4 +63,12 @@ export function agentModels(env: Env): AgentModels {
     }
   }
   return { models, skipped };
+}
+
+/** A base URL without the slashes at its end. A loop, not a regex: `/\/+$/` backtracks. */
+function withoutTrailingSlashes(url: string | undefined): string | undefined {
+  if (!url) return url;
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
 }

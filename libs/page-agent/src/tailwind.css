@@ -1,0 +1,3 @@
+/* Import from an app's Tailwind entry so the generated views' classes exist:
+   @import '@rainforest-dev/page-agent/tailwind.css'; */
+@source './';
