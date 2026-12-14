@@ -25,10 +25,16 @@
       "path": "../../libs/rainforest-react"
     },
     {
-      "path": "../../libs/library-contract"
+      "path": "../../libs/page-agent"
+    },
+    {
+      "path": "../../libs/mcp-kit"
     },
     {
       "path": "../../libs/library-shell"
+    },
+    {
+      "path": "../../libs/library-contract"
     }
   ]
 }

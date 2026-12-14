@@ -42,6 +42,11 @@ const sections: RoomSections | undefined =
         items: [
           { id: 'rack', label: t('header.rack'), href: RACK_PATH },
           { id: 'sources', label: t('header.sources'), href: SOURCES_PATH },
+          {
+            id: 'assistant',
+            label: t('header.assistant'),
+            href: `${RACK_PATH}/assistant`,
+          },
         ],
       }
     : collection === 'kb' && kbCounts
