@@ -1,5 +1,9 @@
 import type { LanguageModelV4 } from '@ai-sdk/provider';
-import type { McpTool } from '@rainforest-dev/mcp-kit';
+import {
+  isToolContent,
+  type McpTool,
+  type ToolContent,
+} from '@rainforest-dev/mcp-kit';
 import { agentTools } from '@ui-sdk/core/agent';
 import {
   convertToModelMessages,
@@ -98,12 +102,36 @@ export function uiSdkDocsTool(): ToolSet[string] {
   });
 }
 
+/**
+ * An MCP tool's content blocks as plain data: each text block, parsed when it is JSON, and an
+ * image as only its type. A tool result travels to the browser and back with every turn, so
+ * the bytes of an image would soon fill the request; a view shows the picture by its URL.
+ */
+export function contentAsData(result: ToolContent): unknown {
+  const blocks = result.content.map((block) => {
+    if (block.type === 'text') {
+      try {
+        return JSON.parse(block.text) as unknown;
+      } catch {
+        return block.text;
+      }
+    }
+    if (block.type === 'image')
+      return { image: block.mimeType, note: 'left out; show it by its URL' };
+    return { [block.type]: 'left out' };
+  });
+  return result.structuredContent ?? (blocks.length === 1 ? blocks[0] : blocks);
+}
+
 /** A tool this server already serves over MCP, run here for the page agent. */
 export function serverTool(mcp: McpTool): ToolSet[string] {
   return tool({
     description: mcp.description,
     inputSchema: z.object(mcp.input),
-    execute: (input) => mcp.run(input as Record<string, unknown>, {}),
+    execute: async (input) => {
+      const result = await mcp.run(input as Record<string, unknown>, {});
+      return isToolContent(result) ? contentAsData(result) : result;
+    },
   });
 }
 

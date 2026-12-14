@@ -12,6 +12,7 @@
     "@rainforest-dev/library-shell": "workspace:*",
     "@rainforest-dev/mcp-kit": "workspace:*",
     "@rainforest-dev/notebook-tools": "workspace:*",
+    "@rainforest-dev/page-agent": "workspace:*",
     "@rainforest-dev/rainforest-react": "workspace:*",
     "@rainforest-dev/rainforest-ui": "workspace:*",
     "@rainforest-dev/search": "workspace:*",

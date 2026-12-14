@@ -5,7 +5,9 @@ import {
   LibraryBar,
   type RenderShellLink,
   ShellLayout,
+  useLibraryLocale,
 } from '@rainforest-dev/library-shell';
+import { SparklesIcon } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, Suspense } from 'react';
 
@@ -38,6 +40,7 @@ const NOTEBOOKS = getCollection('notebooks');
 
 export function NotebookShell({ children }: { children: ReactNode }) {
   const isDesktop = useIsDesktop();
+  const locale = useLibraryLocale();
   return (
     <ShellLayout
       mode="page"
@@ -54,7 +57,16 @@ export function NotebookShell({ children }: { children: ReactNode }) {
               />
             </Suspense>
           }
-        />
+        >
+          <Link
+            href="/assistant"
+            prefetch={false}
+            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring hidden h-9 items-center gap-1.5 rounded-md px-2.5 text-sm focus-visible:outline-2 sm:inline-flex"
+          >
+            <SparklesIcon aria-hidden className="size-4" />
+            {locale === 'zh' ? '助理' : 'Assistant'}
+          </Link>
+        </LibraryBar>
       }
     >
       {children}

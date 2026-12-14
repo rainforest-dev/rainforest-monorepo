@@ -1,5 +1,5 @@
 import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
-import { defineTool } from '@rainforest-dev/mcp-kit';
+import { defineTool, toolContent } from '@rainforest-dev/mcp-kit';
 import type { UIMessage } from 'ai';
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import {
   AGENT_MAX_BODY,
+  contentAsData,
   pageAgentResponse,
   pageTools,
   readAgentRequest,
@@ -402,5 +403,26 @@ describe('readAgentRequest', () => {
         { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
       ],
     });
+  });
+});
+
+describe('contentAsData', () => {
+  it('keeps text blocks as data and leaves image bytes out', () => {
+    expect(
+      contentAsData(
+        toolContent([
+          { type: 'text', text: '{"pages":1}' },
+          { type: 'text', text: 'plain' },
+          { type: 'image', data: 'AAAA', mimeType: 'image/jpeg' },
+        ]),
+      ),
+    ).toEqual([
+      { pages: 1 },
+      'plain',
+      { image: 'image/jpeg', note: 'left out; show it by its URL' },
+    ]);
+    expect(contentAsData(toolContent([{ type: 'text', text: '[1]' }]))).toEqual(
+      [1],
+    );
   });
 });
