@@ -101,6 +101,19 @@ test.describe('the desk', () => {
     await expect(view).toHaveCount(0);
   });
 
+  test('the assistant draws a 3D scene with three.js parts', async ({
+    page,
+  }) => {
+    await ask(page, '用立體的方式給我看');
+    const view = page.locator('[data-generated-view]');
+    await expect(view.getByRole('heading', { name: '立體館藏' })).toBeVisible();
+    await expect(view.locator('[data-page-agent-scene] canvas')).toBeVisible();
+    await expect(chat(page).locator('[data-tool="render"]')).toHaveText([
+      '做了一個畫面',
+    ]);
+    await expect(chat(page)).toContainText('我把館藏疊成兩根會轉的柱子。');
+  });
+
   test('the assistant just answers when nothing needs doing, from the fallback model', async ({
     page,
   }) => {

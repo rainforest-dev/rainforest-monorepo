@@ -14,7 +14,7 @@ import {
 } from 'ai';
 import { z } from 'zod';
 
-import { checkViewSpec, uiSdkGuide } from '../view/spec';
+import { checkViewSpec, threeGuide, uiSdkGuide } from '../view/spec';
 import { UI_SDK_COMPONENTS } from '../view/ui-sdk-components.gen';
 import { type FallbackEvent, fallbackModel } from './fallback';
 import type { AgentModel } from './models';
@@ -69,6 +69,8 @@ export function renderTool(): ToolSet[string] {
       'Data: any value can be { "$data": "<JSON pointer>" } into the results of this conversation\'s tool calls, an array oldest first of { tool, input, output }; "/0/output/results" is the first result\'s results and "/-1/output" the latest result. render and ui_sdk_docs are not in it. { type: "$each", props: { items: <value> }, children: [node] } repeats its children per item, and inside it { "$item": "<pointer>" } reads the current item and { "$index": true } its position. Point at the data instead of copying values out of it.',
       'Parts by ui-sdk module. Call ui_sdk_docs with a module name for its composition, usage and styling attributes before using one you do not know.',
       uiSdkGuide(),
+      '3D: { type: "Scene", props: { height?: pixels, camera?: { position: [x, y, z], fov }, background?: colour }, children } is a 3D canvas you can place anywhere in the tree. Inside a Scene go only the 3D parts below (and $each); they go nowhere else. A scene has no light until you add one. Positions, rotations and scales are [x, y, z] arrays, rotations in radians; material is { color, metalness, roughness, emissive, emissiveIntensity, opacity, transparent, wireframe }. A colour can be a CSS colour or a theme variable like "var(--chart-1)". Files (Model url, GaussianSplat src, ExtrudedText font) load from this site only, as a path starting with /.',
+      threeGuide(),
     ].join('\n'),
     inputSchema: renderInput,
     execute: async (input) => {

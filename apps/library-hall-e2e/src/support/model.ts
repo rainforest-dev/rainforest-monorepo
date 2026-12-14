@@ -43,6 +43,61 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
   const request = textOf(messages[lastUser]?.content);
   const answers = messages.slice(lastUser + 1).filter((m) => m.role === 'tool');
 
+  if (/立體|3d/i.test(request)) {
+    // A 3D scene: one bar per shelf, coloured from the theme, slowly spinning.
+    if (answers.length === 0)
+      return {
+        tool: 'render',
+        input: {
+          title: '立體館藏',
+          root: {
+            type: 'div',
+            children: [
+              { type: 'h2', children: ['立體館藏'] },
+              {
+                type: 'Scene',
+                props: {
+                  height: 320,
+                  camera: { position: [4, 3, 6], fov: 50 },
+                },
+                children: [
+                  { type: 'AmbientLight', props: { intensity: 0.6 } },
+                  {
+                    type: 'DirectionalLight',
+                    props: { position: [5, 8, 5], intensity: 1 },
+                  },
+                  {
+                    type: 'Spin',
+                    props: { speed: 0.3 },
+                    children: [
+                      {
+                        type: 'Box',
+                        props: {
+                          position: [-1, 1.5, 0],
+                          height: 3,
+                          material: { color: 'var(--chart-1)' },
+                        },
+                      },
+                      {
+                        type: 'Box',
+                        props: {
+                          position: [1, 1, 0],
+                          height: 2,
+                          material: { color: 'var(--chart-2)' },
+                        },
+                      },
+                    ],
+                  },
+                  { type: 'OrbitControls', props: { enableDamping: true } },
+                ],
+              },
+            ],
+          },
+        },
+      };
+    return { text: '我把館藏疊成兩根會轉的柱子。' };
+  }
+
   if (/總覽|overview/i.test(request)) {
     // The first view names a part ui-sdk does not have, as a model sometimes does; the server
     // refuses it and says why, and the second is the repair, built from real ui-sdk tabs.

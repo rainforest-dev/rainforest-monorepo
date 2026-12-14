@@ -2,7 +2,9 @@ import {
   type ComponentType,
   createElement,
   Fragment,
+  lazy,
   type ReactNode,
+  Suspense,
   useEffect,
   useState,
 } from 'react';
@@ -12,6 +14,7 @@ import {
   checkViewSpec,
   isHtmlTag,
   resolveValue,
+  SCENE,
   type Scope,
   UI_SDK_PART_NAMES,
   type ViewNode,
@@ -39,6 +42,9 @@ function loadParts(): Promise<Parts> {
   partsPromise ??= import('./ui-sdk-parts.gen').then((m) => m.UI_SDK_PARTS);
   return partsPromise;
 }
+
+/** A 3D canvas, with three.js loaded only for a view that has one. */
+const ThreeScene = lazy(() => import('./three-scene'));
 
 /** React props from a node's JSON props: references filled in, and nothing that runs code. */
 function toProps(
@@ -94,6 +100,15 @@ function drawNode(
       ),
     );
   }
+  if (type === SCENE)
+    return createElement(
+      Suspense,
+      { key, fallback: null },
+      createElement(ThreeScene, {
+        node: node as Parameters<typeof ThreeScene>[0]['node'],
+        scope,
+      }),
+    );
   const component = UI_SDK_PART_NAMES.has(type)
     ? (parts[type] as ComponentType | undefined)
     : isHtmlTag(type)

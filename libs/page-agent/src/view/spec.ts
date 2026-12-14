@@ -1,3 +1,5 @@
+import { threeComponentDefinitions } from '@json-render/react-three-fiber/catalog';
+
 import { UI_SDK_COMPONENTS } from './ui-sdk-components.gen';
 
 /**
@@ -10,6 +12,9 @@ import { UI_SDK_COMPONENTS } from './ui-sdk-components.gen';
  * - `{ type: "$each", props: { items }, children: [node] }` repeats its children once per item;
  *   inside, `{ "$item": "/title" }` points into the current item and `{ "$index": true }` is its
  *   position.
+ * - `{ type: "Scene", props: { height, camera, background }, children }` is a 3D canvas. Inside it
+ *   go the 3D parts of `@json-render/react-three-fiber` (`Box`, `PointLight`, `Float`, …) and
+ *   nothing else; those parts go nowhere else.
  */
 export type ViewNode =
   | string
@@ -35,6 +40,96 @@ export const NOT_VIEW_DATA: ReadonlySet<string> = new Set([
 export const UI_SDK_PART_NAMES: ReadonlySet<string> = new Set(
   Object.values(UI_SDK_COMPONENTS).flat(),
 );
+
+/** The node that opens a 3D canvas. */
+export const SCENE = 'Scene';
+
+type ThreeDefinition = {
+  description?: string;
+  slots?: readonly string[];
+  props: {
+    shape: Record<
+      string,
+      { safeParse: (v: unknown) => { success: boolean; error?: unknown } }
+    >;
+  };
+};
+const THREE_PARTS = threeComponentDefinitions as unknown as Readonly<
+  Record<string, ThreeDefinition>
+>;
+
+/** Every 3D part, by name. They draw only inside a `Scene`. */
+export const THREE_PART_NAMES: ReadonlySet<string> = new Set(
+  Object.keys(THREE_PARTS),
+);
+
+/** 3D props that load a file: only from this site, so a view cannot reach out to another one. */
+const THREE_FILE_PROPS: Readonly<Record<string, string>> = {
+  Model: 'url',
+  GaussianSplat: 'src',
+  ExtrudedText: 'font',
+};
+
+function containsReference(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsReference);
+  if (value === null || typeof value !== 'object') return false;
+  return (
+    isReference(value) || Object.values(value as object).some(containsReference)
+  );
+}
+
+function firstZodIssue(error: unknown): string {
+  const issue = (error as { issues?: { message?: string }[] } | undefined)
+    ?.issues?.[0];
+  return issue?.message ?? 'invalid value';
+}
+
+type PropSchema = ThreeDefinition['props']['shape'][string] & {
+  def?: { type?: string };
+  unwrap?: () => PropSchema;
+  partial?: () => { nullable: () => PropSchema };
+};
+
+/**
+ * The catalog marks every field of an object prop (like `material`) nullable but not optional,
+ * so `{ color }` alone would fail. A view may leave any of them out.
+ */
+function lenient(schema: PropSchema): PropSchema {
+  const inner =
+    schema.def?.type === 'nullable' && schema.unwrap ? schema.unwrap() : schema;
+  return inner.partial ? inner.partial().nullable() : schema;
+}
+
+/** Problems with one 3D part's props, checked against its own schema. */
+function threePropIssues(
+  type: string,
+  props: Record<string, unknown>,
+  path: string,
+): string[] {
+  const shape = THREE_PARTS[type]?.props.shape ?? {};
+  const issues: string[] = [];
+  for (const [name, value] of Object.entries(props)) {
+    const schema = shape[name];
+    if (!schema) {
+      issues.push(
+        `${path}.props.${name}: ${type} has no such prop; it takes ${Object.keys(shape).join(', ')}`,
+      );
+      continue;
+    }
+    if (THREE_FILE_PROPS[type] === name) {
+      if (typeof value !== 'string' || !/^\/(?!\/)/.test(value))
+        issues.push(
+          `${path}.props.${name}: a file from this site only, as a path starting with /`,
+        );
+      continue;
+    }
+    if (containsReference(value)) continue;
+    const result = lenient(schema).safeParse(value);
+    if (!result.success)
+      issues.push(`${path}.props.${name}: ${firstZodIssue(result.error)}`);
+  }
+  return issues;
+}
 
 /**
  * Elements a view may not create: they would run code, load another page, or restyle the whole
@@ -92,9 +187,14 @@ export function checkViewSpec(spec: unknown): string[] {
   const issues: string[] = [];
   const root = (spec as { root?: unknown } | null)?.root;
   if (root === undefined) return ['spec needs a root node'];
-  const visit = (node: unknown, path: string) => {
-    if (node === null || typeof node === 'string' || typeof node === 'number')
+  const visit = (node: unknown, path: string, inScene = false) => {
+    if (node === null || typeof node === 'string' || typeof node === 'number') {
+      if (inScene && node !== null)
+        issues.push(
+          `${path}: text cannot go inside a Scene; use Text3D or HtmlLabel`,
+        );
       return;
+    }
     if (typeof node !== 'object' || Array.isArray(node)) {
       issues.push(
         `${path}: a node is text, a number or { type, props, children }`,
@@ -111,7 +211,17 @@ export function checkViewSpec(spec: unknown): string[] {
       issues.push(`${path}: type is required`);
       return;
     }
-    if (type !== '$each' && !UI_SDK_PART_NAMES.has(type)) {
+    const three = THREE_PART_NAMES.has(type);
+    if (type === SCENE) {
+      if (inScene) issues.push(`${path}: a Scene cannot hold another Scene`);
+    } else if (inScene) {
+      if (type !== '$each' && !three)
+        issues.push(
+          `${path}: ${type} cannot go inside a Scene; only 3D parts can (${[...THREE_PART_NAMES].join(', ')})`,
+        );
+    } else if (three) {
+      issues.push(`${path}: ${type} is a 3D part; put it inside a Scene`);
+    } else if (type !== '$each' && !UI_SDK_PART_NAMES.has(type)) {
       if (!isHtmlTag(type))
         issues.push(
           `${path}: ${type} is not a ui-sdk part; call ui_sdk_docs for a component's parts`,
@@ -127,7 +237,19 @@ export function checkViewSpec(spec: unknown): string[] {
           const why = blockedProp(name, value);
           if (why) issues.push(`${path}.props.${why}`);
         }
+      if (inScene && three && typeof props === 'object' && props !== null)
+        issues.push(
+          ...threePropIssues(type, props as Record<string, unknown>, path),
+        );
     }
+    if (
+      inScene &&
+      three &&
+      !THREE_PARTS[type]?.slots &&
+      Array.isArray(children) &&
+      children.length > 0
+    )
+      issues.push(`${path}: ${type} holds no children`);
     if (
       type === '$each' &&
       (props as { items?: unknown } | undefined)?.items === undefined
@@ -137,7 +259,9 @@ export function checkViewSpec(spec: unknown): string[] {
       if (!Array.isArray(children))
         issues.push(`${path}.children: must be an array`);
       else
-        children.forEach((child, i) => visit(child, `${path}.children[${i}]`));
+        children.forEach((child, i) =>
+          visit(child, `${path}.children[${i}]`, inScene || type === SCENE),
+        );
     }
   };
   visit(root, 'root');
@@ -188,5 +312,15 @@ export function resolveValue(value: unknown, scope: Scope): unknown {
 export function uiSdkGuide(): string {
   return Object.entries(UI_SDK_COMPONENTS)
     .map(([module, parts]) => `${module}: ${parts.join(', ')}`)
+    .join('\n');
+}
+
+/** The render tool's guide to 3D: one part a line, with what it is and the props it takes. */
+export function threeGuide(): string {
+  return Object.entries(THREE_PARTS)
+    .map(
+      ([name, def]) =>
+        `${name}${def.slots ? ' (holds children)' : ''}: ${def.description ?? ''} Props: ${Object.keys(def.props.shape).join(', ')}`,
+    )
     .join('\n');
 }

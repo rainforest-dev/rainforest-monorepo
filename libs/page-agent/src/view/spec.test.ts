@@ -54,6 +54,86 @@ describe('checkViewSpec', () => {
   });
 });
 
+describe('checkViewSpec with a 3D Scene', () => {
+  it('takes 3D parts inside a Scene, with data in their props', () => {
+    expect(
+      checkViewSpec({
+        root: {
+          type: 'div',
+          children: [
+            {
+              type: 'Scene',
+              props: { height: 300, background: 'var(--background)' },
+              children: [
+                { type: 'AmbientLight', props: { intensity: 0.5 } },
+                {
+                  type: '$each',
+                  props: { items: { $data: '/0/output/items' } },
+                  children: [
+                    {
+                      type: 'Float',
+                      children: [
+                        {
+                          type: 'Box',
+                          props: {
+                            position: [{ $index: true }, 0, 0],
+                            material: { color: 'var(--chart-1)' },
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                },
+                { type: 'Model', props: { url: '/models/shelf.glb' } },
+              ],
+            },
+          ],
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('names what a Scene cannot hold, and 3D parts outside one', () => {
+    const issues = checkViewSpec({
+      root: {
+        type: 'div',
+        children: [
+          { type: 'Box' },
+          {
+            type: 'Scene',
+            children: [
+              { type: 'div' },
+              'hi',
+              { type: 'Box', props: { position: 'up', colour: 'red' } },
+              { type: 'Sphere', children: [{ type: 'Box' }] },
+              { type: 'Model', props: { url: 'https://evil.test/a.glb' } },
+              { type: 'GaussianSplat', props: { src: '//evil.test/a.splat' } },
+              { type: 'Scene' },
+            ],
+          },
+        ],
+      },
+    });
+    expect(issues).toEqual([
+      'root.children[0]: Box is a 3D part; put it inside a Scene',
+      expect.stringMatching(
+        /^root.children\[1\].children\[0\]: div cannot go inside a Scene/,
+      ),
+      'root.children[1].children[1]: text cannot go inside a Scene; use Text3D or HtmlLabel',
+      expect.stringMatching(
+        /^root.children\[1\].children\[2\].props.position: /,
+      ),
+      expect.stringMatching(
+        /^root.children\[1\].children\[2\].props.colour: Box has no such prop/,
+      ),
+      'root.children[1].children[3]: Sphere holds no children',
+      'root.children[1].children[4].props.url: a file from this site only, as a path starting with /',
+      'root.children[1].children[5].props.src: a file from this site only, as a path starting with /',
+      'root.children[1].children[6]: a Scene cannot hold another Scene',
+    ]);
+  });
+});
+
 describe('pointer and resolveValue', () => {
   const data = [{ output: { a: [1, 2, 3] } }, { output: 'last' }];
   it('reads JSON pointers, counting a negative index from the end', () => {
