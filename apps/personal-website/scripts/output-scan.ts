@@ -24,9 +24,14 @@ export const PRIVATE_HOST_PATTERNS: readonly { name: string; re: RegExp }[] = [
  * path this site never serves or calls (the agent posts to `/api/agent`). Only that exact
  * destructured default parameter is set aside; a config such as `{ api: "/api/chat" }`, an
  * assignment, or `base + "/api/chat"` is still flagged.
+ *
+ * three.js, bundled with the page agent's 3D scenes, carries a table of every byte as dotted
+ * hex (`00.01.…0f.10.11.12.13.…ff`), and `10.11.12.13` inside it reads as a 10/8 address. A run
+ * of nine or more dotted hex pairs is set aside: an address has four parts.
  */
 const KNOWN_PUBLIC: readonly RegExp[] = [
   /\{\s*api\s*(?::\s*\w+\s*)?=\s*"\/api\/chat"/g,
+  /(?:[0-9a-f]{2}\.){8,}[0-9a-f]{2}/gi,
 ];
 
 const TEXT = new Set([

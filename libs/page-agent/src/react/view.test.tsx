@@ -47,7 +47,12 @@ describe('PageAgentView', () => {
         },
       ],
     });
-    const tab = await screen.findByRole('tab', { name: 'Books' });
+    // The first view loads every ui-sdk module, which takes over a second on a CI runner.
+    const tab = await screen.findByRole(
+      'tab',
+      { name: 'Books' },
+      { timeout: 10_000 },
+    );
     expect(tab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Two books' })).toBeTruthy();
   });

@@ -63,6 +63,19 @@ describe('scanOutput', () => {
     ).toEqual(['ollama chat route']);
   });
 
+  it("sets aside three.js's dotted hex byte table, but not an address beside it", () => {
+    const table = Array.from({ length: 256 }, (_, i) =>
+      i.toString(16).padStart(2, '0'),
+    ).join('.');
+    expect(scanOutput(makeFixture({ 'a.js': `pn=\`${table}\`` }))).toEqual([]);
+    rmSync(fixture!, { recursive: true, force: true });
+    expect(
+      scanOutput(
+        makeFixture({ 'a.js': `pn=\`${table}\`;fetch("http://10.0.0.2")` }),
+      ).map((hit) => hit.pattern),
+    ).toEqual(['RFC 1918 10/8']);
+  });
+
   it.each([
     ['a config object', 'new T({api:"/api/chat"})'],
     ['an assignment', 'api = "/api/chat"'],
