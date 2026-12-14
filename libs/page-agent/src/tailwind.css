@@ -5,6 +5,44 @@
 @source './';
 
 @layer components {
+  /* The assistant's replies, written in Markdown. */
+  [data-markdown] {
+    & > :where(* + *) {
+      margin-top: 0.5rem;
+    }
+    & :where(strong) {
+      font-weight: 600;
+    }
+    & :where(ul) {
+      list-style: disc;
+      padding-inline-start: 1.25rem;
+    }
+    & :where(ol) {
+      list-style: decimal;
+      padding-inline-start: 1.25rem;
+    }
+    & :where(code) {
+      background: var(--muted);
+      border-radius: 0.25rem;
+      padding: 0 0.25rem;
+      font-size: 0.8125rem;
+    }
+    & :where(a) {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    & :where(table) {
+      border-collapse: collapse;
+    }
+    & :where(th, td) {
+      border-bottom: 1px solid var(--border);
+      padding: 0.25rem 0.5rem;
+      text-align: start;
+    }
+  }
+}
+
+@layer components {
   [data-page-agent-view] {
     font-size: 0.875rem;
     line-height: 1.5;

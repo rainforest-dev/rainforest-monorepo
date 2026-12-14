@@ -2,6 +2,8 @@ import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
 import { getToolName, isToolUIPart } from 'ai';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 import type { usePageAgentChat } from './use-page-agent';
 
@@ -111,9 +113,9 @@ export function PageAgentChat({
             </p>
             {message.parts.map((part, index) =>
               part.type === 'text' ? (
-                <p key={index} className="whitespace-pre-wrap break-words">
-                  {part.text}
-                </p>
+                <div key={index} data-markdown className="break-words">
+                  <Markdown remarkPlugins={[remarkGfm]}>{part.text}</Markdown>
+                </div>
               ) : isToolUIPart(part) ? (
                 <p
                   key={part.toolCallId}

@@ -46,10 +46,12 @@ export function pageTools(): ToolSet {
 
 export const renderInput = z.object({
   title: z.string().describe('A short name for what you made.'),
+  // An object, not a string: given z.unknown(), models sent the whole tree as one JSON string,
+  // which drew as text. A string root now fails validation and the model sends it again.
   root: z
-    .unknown()
+    .looseObject({ type: z.string() })
     .describe(
-      'The root node: text, a number, or { type, props, children }. See the tool description.',
+      'The root node as a JSON object { type, props, children }, never a JSON string. See the tool description.',
     ),
 });
 export type RenderInput = z.infer<typeof renderInput>;

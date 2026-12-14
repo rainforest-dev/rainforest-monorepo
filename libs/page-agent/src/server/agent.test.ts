@@ -258,6 +258,24 @@ describe('render', () => {
     expect(repair).toContain('<script> is not allowed');
   });
 
+  it('refuses a tree sent as a JSON string, so the model sends it as an object', async () => {
+    const model = scripted(
+      'a',
+      call('render', { title: 'Tabs', root: JSON.stringify(tabs) }),
+      text('again'),
+    );
+    const body = await (
+      await pageAgentResponse([user('show me')], {
+        ...options,
+        render: true,
+        models: [{ name: 'test/a', model }],
+      })
+    ).text();
+    expect(body).not.toContain('"shown":true');
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain('root');
+  });
+
   it('reads a module’s own docs with ui_sdk_docs', async () => {
     const model = scripted(
       'a',
