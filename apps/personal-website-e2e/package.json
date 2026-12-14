@@ -1,0 +1,16 @@
+{
+  "name": "personal-website-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "projectType": "application",
+    "sourceRoot": "apps/personal-website-e2e/src",
+    "implicitDependencies": [
+      "personal-website"
+    ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "catalog:"
+  }
+}

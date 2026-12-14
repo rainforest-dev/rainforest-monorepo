@@ -80,6 +80,9 @@
     },
     {
       "path": "./libs/dashboard-kit"
+    },
+    {
+      "path": "./apps/personal-website-e2e"
     }
   ],
   "compilerOptions": {
