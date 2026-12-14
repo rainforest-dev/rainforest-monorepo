@@ -379,6 +379,23 @@ describe('readAgentRequest', () => {
     ).toMatchObject({ ok: false, status: 400 });
   });
 
+  it('stops reading a streamed body with no declared size once it passes the cap', async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(64 * 1024).fill(32);
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(chunk);
+      },
+    });
+    const read = await readAgentRequest({
+      headers: new Headers(),
+      body,
+    } as unknown as Request);
+    expect(read).toMatchObject({ ok: false, status: 413 });
+    expect(pulled).toBeLessThan(AGENT_MAX_BODY / chunk.byteLength + 3);
+  });
+
   it('refuses a conversation past the cap', async () => {
     const messages = Array.from({ length: AGENT_MAX_MESSAGES + 1 }, () =>
       user('hi'),
