@@ -145,6 +145,7 @@ const themes = [
       langItems.map((l) => (
         <a
           href={l.href}
+          data-lang-switch={l.key}
           aria-current={l.active ? 'true' : undefined}
           class:list={[
             'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors',

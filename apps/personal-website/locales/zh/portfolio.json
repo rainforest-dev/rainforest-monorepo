@@ -4,5 +4,7 @@
   "case-study": "案例研究",
   "back": "返回作品集",
   "view-case-study": "查看案例研究",
-  "summary": "摘要"
+  "summary": "摘要",
+  "filtered-by": "只顯示用到這項技術的作品：",
+  "clear-filter": "顯示全部"
 }

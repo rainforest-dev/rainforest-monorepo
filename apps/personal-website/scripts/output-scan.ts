@@ -18,17 +18,6 @@ export const PRIVATE_HOST_PATTERNS: readonly { name: string; re: RegExp }[] = [
   { name: 'RFC 1918 192.168/16', re: /\b192\.168(?:\.\d{1,3}){2}\b/ },
 ];
 
-/**
- * Text that looks like a private route and is not one. The AI SDK's chat transport, bundled
- * with the lab's page agent, carries its own default `{ api = "/api/chat" }`: a same-origin
- * path this site never serves or calls (the agent posts to `/api/agent`). Only that exact
- * destructured default parameter is set aside; a config such as `{ api: "/api/chat" }`, an
- * assignment, or `base + "/api/chat"` is still flagged.
- */
-const KNOWN_PUBLIC: readonly RegExp[] = [
-  /\{\s*api\s*(?::\s*\w+\s*)?=\s*"\/api\/chat"/g,
-];
-
 const TEXT = new Set([
   '.js',
   '.mjs',
@@ -54,10 +43,7 @@ function* files(dir: string): Generator<string> {
 export function scanOutput(dir: string): OutputHit[] {
   const hits: OutputHit[] = [];
   for (const file of files(dir)) {
-    const text = KNOWN_PUBLIC.reduce(
-      (kept, known) => kept.replace(known, ''),
-      readFileSync(file, 'utf8'),
-    );
+    const text = readFileSync(file, 'utf8');
     for (const { name, re } of PRIVATE_HOST_PATTERNS) {
       const match = re.exec(text);
       if (!match) continue;

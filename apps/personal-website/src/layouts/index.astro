@@ -10,6 +10,7 @@ import {
   getSkills,
   getWorkExperience,
 } from '@rainforest-dev/personal-data';
+import { hasCaseStudy } from '@rainforest-dev/personal-portfolio/content';
 import { buildPaletteRecords } from '@utils/palette-records';
 import type { Searchable } from '@utils/search';
 import type { ExpansionFile } from '@utils/search-expansions';
@@ -49,6 +50,7 @@ const paletteRecords: Searchable[] = buildPaletteRecords({
   projects,
   skills,
   posts,
+  hasCaseStudy,
 }).map((record) => ({
   ...record,
   expanded: (searchExpansions as ExpansionFile).records[record.id]?.terms,

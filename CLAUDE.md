@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Nx 23.2.1 monorepo using pnpm workspaces (pnpm@11.7.0):
 
 - **apps/personal-website** - Astro 6 + SSR personal website (primary app), deployed on Vercel
+- **apps/personal-website-e2e** - Playwright e2e tests against `nx dev personal-website` (the Vercel adapter has no local preview): the theme switch, the portfolio `?tech=` filter in both languages, and the WebMCP site tools through a stand-in `document.modelContext`
 - **apps/personal-liff** - Next.js 16 LINE LIFF app (dev port 9000, self-signed HTTPS via `--experimental-https`)
 - **apps/personal-liff-e2e** - Playwright e2e tests
 - **apps/personal-calibre** - Next.js Calibre library browser, shipped as a Docker image

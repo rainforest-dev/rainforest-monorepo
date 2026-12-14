@@ -52,9 +52,6 @@
       "path": "../../libs/personal-data"
     },
     {
-      "path": "../../libs/page-agent"
-    },
-    {
       "path": "../../libs/mcp-kit"
     }
   ]

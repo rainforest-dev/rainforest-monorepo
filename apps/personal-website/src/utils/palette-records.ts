@@ -16,13 +16,20 @@ export interface PaletteSources {
   projects: ResolvedProject[];
   skills: ResolvedSkill[];
   posts: PalettePost[];
+  /** Whether a project slug has a case study page. Without one a project links to the index. */
+  hasCaseStudy?: (slug: string) => boolean;
 }
+
+// /portfolio/<slug> exists only for case studies (getStaticPaths), so any other project would 404.
+const projectHref = (slug: string, hasCaseStudy: (slug: string) => boolean) =>
+  hasCaseStudy(slug) ? `/portfolio/${slug}` : '/portfolio';
 
 export function buildPaletteRecords({
   experiences,
   projects,
   skills,
   posts,
+  hasCaseStudy = () => true,
 }: PaletteSources): Searchable[] {
   return [
     ...experiences.map((experience) => ({
@@ -37,7 +44,7 @@ export function buildPaletteRecords({
       kind: 'project' as const,
       title: project.name,
       keywords: project.technologies,
-      href: `/portfolio/${project.id.split('/').pop()}`,
+      href: projectHref(project.id.split('/').pop() ?? '', hasCaseStudy),
     })),
     ...skills.map((skill) => ({
       id: `skill/${skill.id}`,
