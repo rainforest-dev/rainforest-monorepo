@@ -28,7 +28,11 @@ export default defineConfig({
     outDir: './dist',
     emptyOutDir: true,
     lib: {
-      entry: { index: 'src/index.ts', react: 'src/react.ts' },
+      entry: {
+        index: 'src/index.ts',
+        react: 'src/react.ts',
+        testing: 'src/testing.ts',
+      },
       fileName: (format: string, entryName: string) =>
         `${entryName}.${format === 'es' ? 'js' : 'cjs'}`,
       formats: ['es', 'cjs'],

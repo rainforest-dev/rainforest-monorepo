@@ -18,6 +18,7 @@ import {
   ChevronRightIcon,
   KeyboardIcon,
   SearchIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 
@@ -196,6 +197,16 @@ export function TopBar({
         className="sm:hidden"
       >
         <SearchIcon />
+      </IconTip>
+      <IconTip
+        label="助理"
+        tip="問助理，或請它做一個畫面"
+        href="/assistant"
+        onClick={() => undefined}
+        // The phone bar is full; the assistant is a desk-sized page anyway.
+        className="max-sm:hidden"
+      >
+        <SparklesIcon />
       </IconTip>
       <IconTip label="鍵盤快速鍵" tip="按 ? 看所有快速鍵" onClick={onKeys}>
         <KeyboardIcon />

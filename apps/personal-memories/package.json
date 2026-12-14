@@ -61,6 +61,7 @@
     "@rainforest-dev/dashboard-kit": "workspace:*",
     "@rainforest-dev/journal-kit": "workspace:*",
     "@rainforest-dev/mcp-kit": "workspace:*",
+    "@rainforest-dev/page-agent": "workspace:*",
     "@rainforest-dev/rainforest-react": "workspace:*",
     "@rainforest-dev/rainforest-ui": "workspace:*",
     "@rainforest-dev/search": "workspace:*",

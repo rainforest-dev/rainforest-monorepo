@@ -538,6 +538,9 @@ importers:
       '@rainforest-dev/mcp-kit':
         specifier: workspace:*
         version: link:../../libs/mcp-kit
+      '@rainforest-dev/page-agent':
+        specifier: workspace:*
+        version: link:../../libs/page-agent
       '@rainforest-dev/rainforest-react':
         specifier: workspace:*
         version: link:../../libs/rainforest-react
@@ -611,6 +614,9 @@ importers:
       '@playwright/test':
         specifier: ^1.52.0
         version: 1.64.1
+      '@rainforest-dev/page-agent':
+        specifier: workspace:*
+        version: link:../../libs/page-agent
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.9

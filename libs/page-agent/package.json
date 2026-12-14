@@ -17,7 +17,12 @@
       "import": "./dist/react.js",
       "default": "./dist/react.cjs"
     },
-    "./tailwind.css": "./dist/tailwind.css"
+    "./tailwind.css": "./dist/tailwind.css",
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js",
+      "default": "./dist/testing.cjs"
+    }
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
