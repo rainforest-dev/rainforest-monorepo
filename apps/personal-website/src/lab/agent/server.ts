@@ -3,6 +3,7 @@ import {
   type AgentModels,
   agentModels,
   pageAgentResponse,
+  pageToolsHandlers,
   rateLimiter,
   readAgentRequest,
 } from '@rainforest-dev/page-agent';
@@ -115,4 +116,13 @@ export function siteAgentHandlers(
       );
     },
   };
+}
+
+/**
+ * `/api/agent/tools` for the assistant lab: only `ui_sdk_docs`, for a visitor's own agent that
+ * draws on the page with `render` over WebMCP. The site's content tools are already offered on
+ * every page by the command palette, so they are not listed twice. Rate limited per visitor.
+ */
+export function siteToolsHandlers(limit = rateLimiter(SITE_AGENT_LIMIT)) {
+  return pageToolsHandlers({ name: 'site', limit });
 }

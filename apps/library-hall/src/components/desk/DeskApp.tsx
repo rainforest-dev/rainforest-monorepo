@@ -8,7 +8,9 @@ import {
 } from '@rainforest-dev/library-shell';
 import {
   PageAgentView,
+  useLatestView,
   usePageAgentChat,
+  usePageWebMcp,
 } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useMemo, useState } from 'react';
@@ -39,7 +41,9 @@ export function DeskApp() {
   const [failed, setFailed] = useState(false);
   const [state, setState] = useState<DeskState>(DESK_INITIAL);
   const chat = usePageAgentChat({ api: '/api/agent', agent });
-  const { view } = chat;
+  // A browser's own agent can draw here too, over WebMCP, with no model on the server.
+  const page = usePageWebMcp({ toolsApi: '/api/agent/tools' });
+  const { view, fromPage } = useLatestView(chat.view, page.view);
 
   useEffect(() => {
     const cached = readItemsCache();
@@ -93,13 +97,19 @@ export function DeskApp() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-muted-foreground text-xs">
-                      {t('desk.generated.label')}
+                      {t(
+                        fromPage
+                          ? 'desk.generated.byBrowserAgent'
+                          : 'desk.generated.label',
+                      )}
                     </p>
                     <h2 className="text-lg font-semibold">{view.title}</h2>
                   </div>
                   <Button
                     className="border-input hover:bg-accent focus-visible:outline-ring h-8 shrink-0 rounded-md border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-                    onClick={() => chat.closeView()}
+                    onClick={() =>
+                      fromPage ? page.closeView() : chat.closeView()
+                    }
                   >
                     {t('desk.generated.close')}
                   </Button>

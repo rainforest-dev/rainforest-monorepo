@@ -18,7 +18,8 @@ import {
 } from 'ai';
 import { z } from 'zod';
 
-import { checkViewSpec, threeGuide, uiSdkGuide } from '../view/spec';
+import { renderGuide } from '../view/render-guide';
+import { checkViewSpec } from '../view/spec';
 import { UI_SDK_COMPONENTS } from '../view/ui-sdk-components.gen';
 import { type FallbackEvent, fallbackModel } from './fallback';
 import type { AgentModel } from './models';
@@ -67,15 +68,7 @@ export type RenderInput = z.infer<typeof renderInput>;
  */
 export function renderTool(): ToolSet[string] {
   return tool({
-    description: [
-      "Make something for the person to see or use, in whatever form fits: an overview, a chart, a timeline, a comparison, a story, a quiz, a small tool, anything. It is drawn on the page beside the chat with the page's own theme; a new call replaces it.",
-      "Build it as a tree. A node is text, a number, or { type, props, children }. type is a ui-sdk part (below) or a lowercase HTML or SVG tag. props are the part's or element's props as JSON; style takes an object of CSS, and the theme is there as CSS variables (--background, --foreground, --card, --muted, --muted-foreground, --primary, --primary-foreground, --accent, --border, --success, --warning, --info, --destructive, --chart-1 to --chart-5, --radius).",
-      'Data: any value can be { "$data": "<JSON pointer>" } into the results of this conversation\'s tool calls, an array oldest first of { tool, input, output }; "/0/output/results" is the first result\'s results and "/-1/output" the latest result. render and ui_sdk_docs are not in it. { type: "$each", props: { items: <value> }, children: [node] } repeats its children per item, and inside it { "$item": "<pointer>" } reads the current item and { "$index": true } its position. Point at the data instead of copying values out of it.',
-      'Parts by ui-sdk module. Call ui_sdk_docs with a module name for its composition, usage and styling attributes before using one you do not know.',
-      uiSdkGuide(),
-      '3D: { type: "Scene", props: { height?: pixels, camera?: { position: [x, y, z], fov }, background?: colour }, children } is a 3D canvas you can place anywhere in the tree. Inside a Scene go only the 3D parts below (and $each); they go nowhere else. A scene has no light until you add one. Positions, rotations and scales are [x, y, z] arrays, rotations in radians; material is { color, metalness, roughness, emissive, emissiveIntensity, opacity, transparent, wireframe }. A colour can be a CSS colour or a theme variable like "var(--chart-1)". Files (Model url, GaussianSplat src, ExtrudedText font) load from this site only, as a path starting with /.',
-      threeGuide(),
-    ].join('\n'),
+    description: renderGuide('conversation'),
     inputSchema: renderInput,
     execute: async (input) => {
       const issues = checkViewSpec(input);
@@ -255,7 +248,7 @@ export async function readAgentRequest(
  * The body as text, read a chunk at a time and dropped the moment it passes `limit` bytes, so a
  * chunked body with no Content-Length cannot make the server hold more than the cap.
  */
-async function readCapped(
+export async function readCapped(
   request: Request,
   limit: number,
 ): Promise<string | null> {

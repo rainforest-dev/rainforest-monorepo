@@ -145,6 +145,7 @@ export const en: Translation<typeof zh> = {
     more_other: '{{count}} more are not shown. Narrow the search to see them.',
     generated: {
       label: 'Made for you by the assistant',
+      byBrowserAgent: "Made by your browser's agent over WebMCP",
       close: 'Close the generated view',
     },
     chat: {

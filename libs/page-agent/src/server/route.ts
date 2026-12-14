@@ -2,6 +2,7 @@ import type { McpTool } from '@rainforest-dev/mcp-kit';
 
 import { pageAgentResponse, readAgentRequest } from './agent';
 import { type AgentModels, agentModels } from './models';
+import { pageToolsHandlers } from './page-tools';
 import type { RateDecision } from './rate-limit';
 
 type Env = Record<string, string | undefined>;
@@ -31,7 +32,7 @@ export function isReadOnlyTool(tool: McpTool): boolean {
 
 /**
  * `/api/agent` for an app: `GET` says which models answer, first to last (none means the
- * assistant is off), and `POST` is one reply. The model runs on the server with its key; the
+ * assistant is off), and `POST` is one reply; `tools` serves `/api/agent/tools`. The model runs on the server with its key; the
  * page tools run in the browser, the app's MCP tools run here, and the agent can render.
  */
 export function pageAgentHandlers(options: PageAgentRouteOptions) {
@@ -53,6 +54,8 @@ export function pageAgentHandlers(options: PageAgentRouteOptions) {
     return tools;
   };
   return {
+    /** `/api/agent/tools`: the same tools for a browser's own agent over WebMCP, model or none. */
+    tools: pageToolsHandlers({ tools: serverTools, name, limit }),
     GET: (): Response =>
       Response.json(
         { models: models().models.map(({ name: model }) => model) },

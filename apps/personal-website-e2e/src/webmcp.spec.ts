@@ -89,3 +89,44 @@ test.describe('the WebMCP site tools', () => {
     expect(hidden).toBeGreaterThan(0);
   });
 });
+
+test.describe('the assistant lab over WebMCP', () => {
+  test.beforeEach(async ({ page }) => {
+    await standInModelContext(page);
+  });
+
+  test("a visitor's own agent draws on the lab page with no model on the server", async ({
+    page,
+  }) => {
+    await page.goto('/lab/assistant');
+    await expect
+      .poll(() => page.evaluate(() => [...window.__tools.keys()]))
+      .toEqual(expect.arrayContaining(['render', 'ui_sdk_docs']));
+
+    expect(await callTool(page, 'ui_sdk_docs', { module: 'tabs' })).toEqual(
+      expect.stringContaining('Tabs'),
+    );
+    expect(
+      await callTool(page, 'render', {
+        title: 'Years',
+        root: {
+          type: 'ul',
+          props: { 'data-years': true },
+          children: [
+            {
+              type: '$each',
+              props: { items: { $data: '/-1/output/years' } },
+              children: [{ type: 'li', children: [{ $item: '' }] }],
+            },
+          ],
+        },
+        data: { years: ['2024', '2025'] },
+      }),
+    ).toEqual({ shown: true });
+    const view = page.locator('[data-generated-view]');
+    await expect(view).toContainText(
+      "Made by your browser's agent over WebMCP",
+    );
+    await expect(view.locator('[data-years] li')).toHaveText(['2024', '2025']);
+  });
+});

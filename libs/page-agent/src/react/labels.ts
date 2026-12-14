@@ -80,16 +80,25 @@ export function pageAgentLabels(
 /** The workspace's own strings around the view. */
 export const WORKSPACE_LABELS: Record<
   PageAgentLang,
-  { madeForYou: string; closeView: string; empty: string }
+  {
+    madeForYou: string;
+    madeByBrowserAgent: string;
+    closeView: string;
+    empty: string;
+  }
 > = {
   zh: {
     madeForYou: '助理為你產生的畫面',
+    madeByBrowserAgent: '瀏覽器的 agent 透過 WebMCP 產生的畫面',
     closeView: '關閉產生的畫面',
-    empty: '請助理做點什麼，它做的畫面會出現在這裡。',
+    empty:
+      '請助理做點什麼，或讓瀏覽器裡的 agent 透過 WebMCP 來畫，做好的畫面會出現在這裡。',
   },
   en: {
     madeForYou: 'Made for you by the assistant',
+    madeByBrowserAgent: "Made by your browser's agent over WebMCP",
     closeView: 'Close the generated view',
-    empty: 'Ask the assistant for something; what it makes shows here.',
+    empty:
+      "Ask the assistant for something, or let your browser's agent draw here over WebMCP; what it makes shows here.",
   },
 };

@@ -1,0 +1,16 @@
+import { connection } from 'next/server';
+
+import { calibreAgentHandlers } from '@/lib/server/agent';
+
+let handlers: ReturnType<typeof calibreAgentHandlers> | undefined;
+const route = () => (handlers ??= calibreAgentHandlers(process.env));
+
+/** `GET /api/agent/tools`: the books tools a browser's own agent may call through the page. */
+export async function GET(): Promise<Response> {
+  await connection();
+  return route().tools.GET();
+}
+
+/** `POST /api/agent/tools`: runs one of them, with or without a model on the server. */
+export const POST = (request: Request): Promise<Response> =>
+  route().tools.POST(request);

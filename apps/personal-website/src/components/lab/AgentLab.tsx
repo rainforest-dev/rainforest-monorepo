@@ -1,7 +1,9 @@
 import {
   PageAgentChat,
   PageAgentView,
+  useLatestView,
   usePageAgentChat,
+  usePageWebMcp,
 } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
@@ -106,7 +108,9 @@ export default function AgentLab({
   const t = LAB_LABELS[lang];
   const [state, setState] = useState<LabState>(LAB_INITIAL);
   const chat = usePageAgentChat({ api: '/api/agent', agent });
-  const { view } = chat;
+  // A visitor's own browser agent can draw here too, over WebMCP, with no model on the server.
+  const page = usePageWebMcp({ toolsApi: '/api/agent/tools' });
+  const { view, fromPage } = useLatestView(chat.view, page.view);
   const patch = (next: Partial<LabState>) =>
     setState((prev) => ({ ...prev, ...next }));
 
@@ -134,12 +138,14 @@ export default function AgentLab({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-muted-foreground text-xs">{t.madeForYou}</p>
+                <p className="text-muted-foreground text-xs">
+                  {fromPage ? t.madeByBrowserAgent : t.madeForYou}
+                </p>
                 <h2 className="text-lg font-semibold">{view.title}</h2>
               </div>
               <Button
                 className="border-input hover:bg-accent focus-visible:outline-ring h-8 shrink-0 rounded-md border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-                onClick={() => chat.closeView()}
+                onClick={() => (fromPage ? page.closeView() : chat.closeView())}
               >
                 {t.closeView}
               </Button>

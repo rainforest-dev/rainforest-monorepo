@@ -2,6 +2,7 @@ import {
   type AgentModels,
   agentModels,
   pageAgentResponse,
+  pageToolsHandlers,
   readAgentRequest,
 } from '@rainforest-dev/page-agent';
 
@@ -36,7 +37,13 @@ export function deskAgentHandlers(env: Env, fetchImpl: typeof fetch = fetch) {
     }
     return chain;
   };
+  const search = () =>
+    searchLibraryTool((q, filters) =>
+      searchLibrary(q, env, fetchImpl, undefined, filters),
+    );
   return {
+    /** `/api/agent/tools`: `search_library` for a browser's own agent over WebMCP, model or none. */
+    tools: pageToolsHandlers({ name: 'hall', tools: () => [search()] }),
     GET: (): Response =>
       Response.json(
         { models: models().models.map(({ name }) => name) },
@@ -58,11 +65,7 @@ export function deskAgentHandlers(env: Env, fetchImpl: typeof fetch = fetch) {
           instructions: DESK_AGENT_PROMPT,
           models: available,
           render: true,
-          serverTools: [
-            searchLibraryTool((q, filters) =>
-              searchLibrary(q, env, fetchImpl, undefined, filters),
-            ),
-          ],
+          serverTools: [search()],
           onFallback: ({ from, to, error }) =>
             console.warn(
               `[hall] desk agent: ${from} failed${to ? `, trying ${to}` : ''}: ${String(error)}`,

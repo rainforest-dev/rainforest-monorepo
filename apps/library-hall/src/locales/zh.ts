@@ -140,6 +140,7 @@ export const zh = {
     more_other: '還有 {{count}} 項沒列出，縮小搜尋範圍就看得到。',
     generated: {
       label: '助理為你產生的畫面',
+      byBrowserAgent: '瀏覽器的 agent 透過 WebMCP 產生的畫面',
       close: '關閉產生的畫面',
     },
     chat: {

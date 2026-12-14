@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { MODEL_STAND_IN } from './support/model';
+import { callTool, standInModelContext, toolsOffered } from './support/webmcp';
 
 const count = (page: Page) => page.locator('[data-desk-count]');
 const chat = (page: Page) => page.getByRole('complementary', { name: '助理' });
@@ -124,5 +125,45 @@ test.describe('the desk', () => {
     await expect(chat(page).locator('[data-answered-by]')).toHaveText(
       `由 local/${MODEL_STAND_IN} 回答`,
     );
+  });
+});
+
+test.describe('the desk over WebMCP', () => {
+  test("a browser's own agent searches the library and draws the hits", async ({
+    page,
+  }) => {
+    await standInModelContext(page);
+    await page.goto('/desk');
+    await toolsOffered(page, [
+      'render',
+      'search_library',
+      'ui_sdk_docs',
+      'act',
+    ]);
+
+    const found = (await callTool(page, 'search_library', {
+      query: 'tides',
+    })) as { results: { title: string }[] };
+    expect(found.results.map((hit) => hit.title)).toEqual(['Copper Tides']);
+
+    expect(
+      await callTool(page, 'render', {
+        title: '潮汐',
+        root: {
+          type: 'ul',
+          props: { 'data-hits': true },
+          children: [
+            {
+              type: '$each',
+              props: { items: { $data: '/0/output/results' } },
+              children: [{ type: 'li', children: [{ $item: '/title' }] }],
+            },
+          ],
+        },
+      }),
+    ).toEqual({ shown: true });
+    const view = page.locator('[data-generated-view]');
+    await expect(view).toContainText('瀏覽器的 agent 透過 WebMCP 產生的畫面');
+    await expect(view.locator('[data-hits] li')).toHaveText(['Copper Tides']);
   });
 });
