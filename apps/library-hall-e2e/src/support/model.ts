@@ -45,7 +45,7 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
 
   if (/總覽|overview/i.test(request)) {
     // The first view breaks the catalog (a Stat with no value), as a model's sometimes does;
-    // the page refuses it and says why, and the second is the repair.
+    // the server refuses it and says why, and the second is the repair.
     const stat = (value?: string) => ({
       title: '館藏總覽',
       spec: {
@@ -72,6 +72,42 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
     if (answers.length === 0) return { tool: 'show_view', input: stat() };
     if (answers.length === 1) return { tool: 'show_view', input: stat('8') };
     return { text: '我把館藏整理成一張總覽。' };
+  }
+
+  if (/時間軸|timeline/i.test(request)) {
+    if (answers.length > 0)
+      return { text: '我把館藏排成時間軸，另一頁是清單。' };
+    return {
+      tool: 'show_view',
+      input: {
+        title: '館藏時間軸',
+        spec: {
+          root: 'tabs',
+          elements: {
+            tabs: {
+              type: 'Tabs',
+              props: { label: '檢視', tabs: ['時間軸', '清單'] },
+              children: ['years', 'titles'],
+            },
+            years: {
+              type: 'Timeline',
+              props: {
+                items: [
+                  { title: 'Copper Tides', period: '2024', detail: '書' },
+                  { title: 'Field notes', period: '2025', detail: '筆記本' },
+                ],
+              },
+            },
+            titles: {
+              type: 'List',
+              props: {
+                items: [{ title: 'Copper Tides' }, { title: 'Field notes' }],
+              },
+            },
+          },
+        },
+      },
+    };
   }
 
   const results = answers.map((m) => JSON.parse(textOf(m.content)) as unknown);

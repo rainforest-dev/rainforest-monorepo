@@ -77,7 +77,7 @@ test.describe('the desk', () => {
     await expect(count(page)).toHaveText('8 項館藏');
   });
 
-  test('the assistant draws a view, repairing one the page refused', async ({
+  test('the assistant draws a view, repairing one the server refused', async ({
     page,
   }) => {
     await ask(page, '給我一張館藏總覽');
@@ -95,6 +95,19 @@ test.describe('the desk', () => {
     await expect(count(page)).toHaveText('8 項館藏');
     await page.getByRole('button', { name: '關閉產生的畫面' }).click();
     await expect(view).toHaveCount(0);
+  });
+
+  test('a generated view can hold a timeline behind tabs', async ({ page }) => {
+    await ask(page, '用時間軸看館藏');
+    const view = page.locator('[data-generated-view]');
+    await expect(view.getByRole('tab', { name: '時間軸' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(view.getByText('2025', { exact: true })).toBeVisible();
+    await view.getByRole('tab', { name: '清單' }).click();
+    await expect(view.getByRole('tabpanel')).toContainText('Field notes');
+    await expect(view.getByText('2025', { exact: true })).toBeHidden();
   });
 
   test('the assistant just answers when nothing needs doing, from the fallback model', async ({

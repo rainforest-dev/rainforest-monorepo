@@ -19,7 +19,7 @@ const gap = z.enum(['sm', 'md', 'lg']).optional();
 /**
  * What a generated view can be built from. The names follow A2UI's standard catalog where it
  * has one (Text, Column, Row, Card, List, Divider); the rest are this site's data displays.
- * A view only shows things: it carries no actions and no state.
+ * A view only shows things: it carries no actions, and its only state is which tab is open.
  */
 export const VIEW_COMPONENTS = {
   Column: {
@@ -104,6 +104,31 @@ export const VIEW_COMPONENTS = {
     description: 'A thin line between sections.',
     props: z.object({}),
   },
+  Timeline: {
+    description:
+      'Events in order, each with a title, when it happened and an optional detail line.',
+    props: z.object({
+      items: z
+        .array(
+          z.object({
+            title: short,
+            period: z.string().max(60),
+            detail: z.string().max(400).optional(),
+          }),
+        )
+        .min(1)
+        .max(20),
+    }),
+  },
+  Tabs: {
+    description:
+      'Switches between its children: one tab name per child, the first name for the first child.',
+    props: z.object({
+      label: short,
+      tabs: z.array(z.string().max(40)).min(2).max(6),
+    }),
+    slots: ['default'],
+  },
 };
 
 export type ViewComponentName = keyof typeof VIEW_COMPONENTS;
@@ -186,6 +211,12 @@ export function checkView(input: unknown): ViewCheck {
         );
     if (!('slots' in definition) && element.children.length > 0)
       issues.push(`elements.${id}: ${element.type} takes no children`);
+    if (
+      element.type === 'Tabs' &&
+      (element.props as { tabs?: unknown[] }).tabs?.length !==
+        element.children.length
+    )
+      issues.push(`elements.${id}: Tabs needs one tab name per child`);
     if (element.type === 'Table') {
       const table = element.props as {
         columns?: unknown[];

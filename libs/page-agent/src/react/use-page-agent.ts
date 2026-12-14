@@ -19,6 +19,43 @@ export const PAGE_TOOLS: readonly string[] = ['snapshot', 'query', 'act'];
 /** The tool that hands the page a generated view. */
 export const VIEW_TOOL = 'show_view';
 
+/**
+ * `useChat`'s `sendAutomaticallyWhen` for a page agent: send again only when the browser ran a
+ * page tool in the last step, so a reply the server cut off at its step cap does not restart.
+ */
+export function resendAfterPageTools({
+  messages,
+}: {
+  messages: UIMessage[];
+}): boolean {
+  if (!lastAssistantMessageIsCompleteWithToolCalls({ messages })) return false;
+  const parts = messages[messages.length - 1]?.parts ?? [];
+  for (let index = parts.length - 1; index >= 0; index--) {
+    const { type } = parts[index];
+    if (type === 'step-start') return false;
+    if (PAGE_TOOLS.some((name) => type === `tool-${name}`)) return true;
+  }
+  return false;
+}
+
+function latestView(
+  messages: readonly UIMessage[],
+): { id: string; view: PageView } | null {
+  for (const message of [...messages].reverse())
+    for (const part of [...message.parts].reverse()) {
+      if (part.type !== `tool-${VIEW_TOOL}`) continue;
+      const call = part as {
+        state?: string;
+        input?: unknown;
+        toolCallId: string;
+      };
+      if (call.state !== 'output-available') continue;
+      const checked = checkView(call.input);
+      return checked.ok ? { id: call.toolCallId, view: checked.view } : null;
+    }
+  return null;
+}
+
 export interface PageAgentChatOptions {
   /** The route that serves `GET` (which models answer) and `POST` (one reply). */
   api: string;
@@ -56,7 +93,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   const models = useAgentModels(api);
   const [tooLong, setTooLong] = useState(false);
   const [limited, setLimited] = useState(false);
-  const [view, setView] = useState<PageView | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
   const turn = useRef(new AbortController());
 
   const transport = useMemo(
@@ -86,29 +123,9 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     error,
   } = useChat<PageAgentMessage>({
     transport,
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    sendAutomaticallyWhen: resendAfterPageTools,
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
-      if (toolCall.toolName === VIEW_TOOL) {
-        // A view that breaks the catalog goes back as an error, so the model repairs it.
-        const checked = checkView(toolCall.input);
-        if (checked.ok) setView(checked.view);
-        void addToolOutput(
-          checked.ok
-            ? {
-                tool: VIEW_TOOL,
-                toolCallId: toolCall.toolCallId,
-                output: { shown: true },
-              }
-            : {
-                tool: VIEW_TOOL,
-                toolCallId: toolCall.toolCallId,
-                state: 'output-error',
-                errorText: `The view was not shown. Fix these and call show_view again:\n${checked.issues.slice(0, 12).join('\n')}`,
-              },
-        );
-        return;
-      }
       if (!PAGE_TOOLS.includes(toolCall.toolName)) return;
       const tool = toolCall.toolName as PageTool;
       try {
@@ -130,6 +147,9 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     },
   });
 
+  const latest = useMemo(() => latestView(messages), [messages]);
+  const view = latest && latest.id !== closed ? latest.view : null;
+
   const busy = status === 'submitted' || status === 'streaming';
   const off = models !== null && models.length === 0;
   const ready = models !== null && !off && !busy && !tooLong;
@@ -148,7 +168,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     /** The latest view the agent generated, until the reader closes it. */
     view,
     closeView() {
-      setView(null);
+      if (latest) setClosed(latest.id);
     },
     error: tooLong || limited ? undefined : error,
     send(text: string) {
@@ -166,7 +186,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       setMessages([]);
       setTooLong(false);
       setLimited(false);
-      setView(null);
+      setClosed(null);
     },
   };
 }

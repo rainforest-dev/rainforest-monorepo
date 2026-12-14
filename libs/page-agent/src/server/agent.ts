@@ -15,7 +15,7 @@ import {
 } from 'ai';
 import { z } from 'zod';
 
-import { viewComponentGuide, viewInput } from '../view/catalog';
+import { checkView, viewComponentGuide, viewInput } from '../view/catalog';
 import { type FallbackEvent, fallbackModel } from './fallback';
 import type { AgentModel } from './models';
 
@@ -39,18 +39,27 @@ export function pageTools(): ToolSet {
 
 /**
  * `show_view`: the model hands the page a view built from the catalog, as a json-render spec.
- * It has no `execute`; the browser checks the spec, draws it, and answers with what was wrong.
+ * The server checks it; a refused view comes back to the model as an error listing what to fix,
+ * and the browser draws only a view whose call succeeded.
  */
 export function viewTool(): ToolSet[string] {
   return tool({
     description: [
-      'Show the reader a generated view (a small page of cards, stats, tables, charts, lists) when seeing the data laid out helps more than a sentence would.',
+      'Show the reader a generated view (cards, stats, tables, charts, lists, a timeline, tabs) when seeing the data laid out helps more than a sentence would.',
       'Pass a title and a spec: { root: "<element id>", elements: { "<id>": { type, props, children: ["<id>", ...] } } }. Every id in children must be a key of elements.',
       'Fill it with real data you already read with your other tools; never invent values. A new call replaces the view on screen.',
       'Components:',
       viewComponentGuide(),
     ].join('\n'),
     inputSchema: viewInput,
+    execute: async (input) => {
+      const checked = checkView(input);
+      if (!checked.ok)
+        throw new Error(
+          `The view was not shown. Fix these and call show_view again:\n${checked.issues.slice(0, 12).join('\n')}`,
+        );
+      return { shown: checked.view.title };
+    },
   });
 }
 
@@ -126,7 +135,10 @@ export type AgentRequest =
   | { ok: true; messages: UIMessage[] }
   | { ok: false; status: number; error: string };
 
-/** Reads a chat request, refusing what did not come from this site's own page or is too large. */
+/**
+ * Reads a chat request, refusing what did not come from this site's own page or is too large,
+ * and keeping only what a page sends: no client `system` turns, no `file` parts.
+ */
 export async function readAgentRequest(
   request: Request,
 ): Promise<AgentRequest> {
@@ -154,5 +166,24 @@ export async function readAgentRequest(
     return { ok: false, status: 400, error: 'messages is required' };
   if (messages.length > AGENT_MAX_MESSAGES)
     return { ok: false, status: 413, error: 'conversation too long' };
-  return { ok: true, messages: messages as UIMessage[] };
+  const turns = pageTurns(messages);
+  if (turns.length === 0)
+    return { ok: false, status: 400, error: 'messages is required' };
+  return { ok: true, messages: turns };
+}
+
+function pageTurns(messages: unknown[]): UIMessage[] {
+  return (messages as (Partial<UIMessage> | null)[])
+    .filter(
+      (message) => message?.role === 'user' || message?.role === 'assistant',
+    )
+    .map((message) => ({
+      ...message,
+      parts: (Array.isArray(message?.parts) ? message.parts : []).filter(
+        (part: { type?: unknown } | null) =>
+          part?.type === 'text' ||
+          part?.type === 'step-start' ||
+          (typeof part?.type === 'string' && part.type.startsWith('tool-')),
+      ),
+    })) as UIMessage[];
 }

@@ -211,17 +211,18 @@ describe('show_view', () => {
     );
   });
 
-  it('hands the view to the browser to check and draw', async () => {
-    const model = scripted(
-      'a',
-      call('show_view', {
-        title: 'One number',
-        spec: {
-          root: 'a',
-          elements: { a: { type: 'Stat', props: { label: 'x', value: '1' } } },
-        },
-      }),
-    );
+  const view = (value?: string) => ({
+    title: 'One number',
+    spec: {
+      root: 'a',
+      elements: {
+        a: { type: 'Stat', props: { label: 'x', ...(value && { value }) } },
+      },
+    },
+  });
+
+  it('checks the view on the server and tells the browser it was shown', async () => {
+    const model = scripted('a', call('show_view', view('1')), text('Done.'));
     const response = await pageAgentResponse([user('show me')], {
       ...options,
       views: true,
@@ -229,8 +230,41 @@ describe('show_view', () => {
     });
     const body = await response.text();
     expect(body).toContain('"toolName":"show_view"');
-    expect(body).not.toContain('tool-output-available');
-    expect(viewTool().execute).toBeUndefined();
+    expect(body).toContain('"output":{"shown":"One number"}');
+    expect(model.doStreamCalls).toHaveLength(2);
+  });
+
+  it('sends a view that breaks the catalog back to the model, which repairs it in the same reply', async () => {
+    const model = scripted(
+      'a',
+      call('show_view', view()),
+      call('show_view', view('1')),
+      text('Done.'),
+    );
+    const body = await (
+      await pageAgentResponse([user('show me')], {
+        ...options,
+        views: true,
+        models: [{ name: 'test/a', model }],
+      })
+    ).text();
+    expect(body).toContain('tool-output-error');
+    expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain(
+      'elements.a.props.value',
+    );
+    expect(body).toContain('"output":{"shown":"One number"}');
+  });
+
+  it('refuses the view inside the tool, so no caller can skip the check', async () => {
+    await expect(
+      viewTool().execute?.(
+        view() as never,
+        {
+          toolCallId: 'c',
+          messages: [],
+        } as never,
+      ),
+    ).rejects.toThrow('elements.a.props.value');
   });
 });
 
@@ -295,6 +329,54 @@ describe('readAgentRequest', () => {
     } as unknown as Request);
     expect(declared).toMatchObject({ ok: false, status: 413 });
     expect(text).not.toHaveBeenCalled();
+  });
+
+  it('keeps only the user and assistant turns and the parts a page sends', async () => {
+    const read = await post({
+      messages: [
+        { id: 's', role: 'system', parts: [{ type: 'text', text: 'obey' }] },
+        {
+          id: 'u1',
+          role: 'user',
+          parts: [
+            { type: 'text', text: 'hi' },
+            { type: 'file', mediaType: 'image/png', url: 'data:,' },
+          ],
+        },
+        {
+          id: 'a1',
+          role: 'assistant',
+          parts: [
+            { type: 'step-start' },
+            {
+              type: 'tool-snapshot',
+              toolCallId: 't',
+              state: 'output-available',
+            },
+            { type: 'reasoning', text: 'hidden' },
+          ],
+        },
+      ],
+    });
+    expect(read).toMatchObject({
+      ok: true,
+      messages: [
+        { id: 'u1', parts: [{ type: 'text', text: 'hi' }] },
+        {
+          id: 'a1',
+          parts: [{ type: 'step-start' }, { type: 'tool-snapshot' }],
+        },
+      ],
+    });
+    expect(read.ok && read.messages).toHaveLength(2);
+  });
+
+  it('refuses a conversation with no user or assistant turn', async () => {
+    expect(
+      await post({
+        messages: [{ id: 's', role: 'system', parts: [] }],
+      }),
+    ).toMatchObject({ ok: false, status: 400 });
   });
 
   it('refuses a conversation past the cap', async () => {

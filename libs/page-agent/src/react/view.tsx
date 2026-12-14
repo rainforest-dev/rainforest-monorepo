@@ -4,7 +4,8 @@ import {
   Renderer,
 } from '@json-render/react';
 import { Button } from '@ui-sdk/react/button';
-import type { ReactNode } from 'react';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
+import { Children, type ReactNode } from 'react';
 import type { z } from 'zod';
 
 import {
@@ -170,6 +171,48 @@ const draw: Draw = {
     </Button>
   ),
   Divider: () => <hr className="border-border" />,
+  Timeline: ({ props }) => (
+    <ol className="border-border flex flex-col gap-4 border-l pl-4">
+      {props.items.map((item, index) => (
+        <li key={index} className="relative flex flex-col gap-0.5 text-sm">
+          <span className="bg-primary absolute -left-[1.3rem] top-1.5 size-2 rounded-full" />
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {item.period}
+          </span>
+          <span className="font-medium">{item.title}</span>
+          {item.detail && (
+            <span className="text-muted-foreground text-xs">{item.detail}</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  ),
+  Tabs: ({ props, children }) => {
+    const panels = Children.toArray(children);
+    return (
+      <Tabs defaultValue="0" className="flex flex-col gap-3">
+        <TabsList
+          aria-label={props.label}
+          className="bg-muted inline-flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg p-1"
+        >
+          {props.tabs.map((name, index) => (
+            <TabsTab
+              key={index}
+              value={String(index)}
+              className="focus-visible:outline-ring aria-selected:bg-background aria-selected:text-foreground aria-selected:ring-border text-muted-foreground shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium focus-visible:outline-2 aria-selected:shadow-sm aria-selected:ring-1"
+            >
+              {name}
+            </TabsTab>
+          ))}
+        </TabsList>
+        {props.tabs.map((_, index) => (
+          <TabsPanel key={index} value={String(index)}>
+            {panels[index] ?? null}
+          </TabsPanel>
+        ))}
+      </Tabs>
+    );
+  },
 };
 
 /** Every prop reaching a drawer was checked against its component by `checkView`. */

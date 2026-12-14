@@ -134,7 +134,7 @@ describe('usePageAgentChat', () => {
     expect(JSON.stringify(posts[1])).toContain('page is gone');
   });
 
-  it('refuses a view that breaks the catalog, then shows the repaired one', async () => {
+  it('draws the view the server accepted after the model repaired it', async () => {
     const view = (value?: string) => ({
       title: 'Total',
       spec: {
@@ -158,14 +158,38 @@ describe('usePageAgentChat', () => {
     act(() => {
       result.current.send('show the total');
     });
-    await waitFor(() => expect(posts).toHaveLength(3));
-    expect(JSON.stringify(posts[1])).toContain('elements.a.props.value');
     await waitFor(() => expect(result.current.view?.title).toBe('Total'));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(posts).toHaveLength(1);
     expect(result.current.view?.spec.elements.a.props).toEqual({
       label: 'Items',
       value: '8',
     });
     act(() => result.current.closeView());
+    expect(result.current.view).toBeNull();
+  });
+
+  it('does not send again when the reply ends on a server tool', async () => {
+    const posts = serve(
+      scripted(
+        ...Array.from({ length: 8 }, () =>
+          call('show_view', {
+            title: 'Total',
+            spec: {
+              root: 'a',
+              elements: { a: { type: 'Stat', props: { label: 'Items' } } },
+            },
+          }),
+        ),
+      ),
+    );
+    const { result } = await ready();
+    act(() => {
+      result.current.send('show the total');
+    });
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toHaveLength(1);
     expect(result.current.view).toBeNull();
   });
 

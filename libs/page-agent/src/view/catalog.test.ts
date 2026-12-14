@@ -23,6 +23,54 @@ const good = {
 };
 
 describe('checkView', () => {
+  it('passes a timeline and tabs with one name per child', () => {
+    const checked = checkView({
+      title: 'Years',
+      spec: {
+        root: 'tabs',
+        elements: {
+          tabs: {
+            type: 'Tabs',
+            props: { label: 'Shelves', tabs: ['Read', 'Notes'] },
+            children: ['read', 'notes'],
+          },
+          read: {
+            type: 'Timeline',
+            props: {
+              items: [
+                { title: 'Started the tide book', period: '2025' },
+                { title: 'Finished it', period: '2026', detail: '12 notes' },
+              ],
+            },
+          },
+          notes: { type: 'Text', props: { text: 'Two notebooks.' } },
+        },
+      },
+    });
+    expect(checked.ok).toBe(true);
+  });
+
+  it('refuses tabs whose names do not match their children', () => {
+    const checked = checkView({
+      title: 'x',
+      spec: {
+        root: 'tabs',
+        elements: {
+          tabs: {
+            type: 'Tabs',
+            props: { label: 'Shelves', tabs: ['Read', 'Notes', 'Later'] },
+            children: ['a', 'b'],
+          },
+          a: { type: 'Divider', props: {} },
+          b: { type: 'Divider', props: {} },
+        },
+      },
+    });
+    expect(checked.ok).toBe(false);
+    if (!checked.ok)
+      expect(checked.issues.join('\n')).toContain('one tab name per child');
+  });
+
   it('passes a view built from the catalog and fills in missing children', () => {
     const checked = checkView(good);
     expect(checked.ok).toBe(true);
