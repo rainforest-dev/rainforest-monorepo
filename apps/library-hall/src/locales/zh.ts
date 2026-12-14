@@ -162,7 +162,8 @@ export const zh = {
         act: '調整了頁面',
         actFailed: '沒能調整頁面',
         search_library: '搜尋了圖書館',
-        show_view: '產生了畫面',
+        render: '做了一個畫面',
+        ui_sdk_docs: '查了元件文件',
         failed: '工具執行失敗',
       },
       suggestions: [

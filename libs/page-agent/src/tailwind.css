@@ -1,3 +1,159 @@
-/* Import from an app's Tailwind entry so the generated views' classes exist:
-   @import '@rainforest-dev/page-agent/tailwind.css'; */
+/* Import from an app's Tailwind entry: @import '@rainforest-dev/page-agent/tailwind.css';
+   It lets Tailwind see the lib's own classes, and gives the ui-sdk parts an agent renders a plain
+   look in the page's theme. ui-sdk parts ship unstyled; a view's own `style` props win over
+   these, since they are inline. */
 @source './';
+
+@layer components {
+  [data-page-agent-view] {
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    & :where(h1, h2, h3, h4) {
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    & :where(h1) {
+      font-size: 1.25rem;
+    }
+    & :where(h2) {
+      font-size: 1.125rem;
+    }
+    & :where(a) {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    & :where(table) {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    & :where(th, td) {
+      border-bottom: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: start;
+      vertical-align: top;
+    }
+    &
+      :where(
+        button,
+        [data-slot='tabs-tab'],
+        [data-slot='toggle'],
+        [data-slot='accordion-trigger'],
+        [data-slot='collapsible-trigger']
+      ) {
+      border-radius: calc(var(--radius) - 2px);
+      padding: 0.25rem 0.625rem;
+      font: inherit;
+      cursor: default;
+    }
+    & :where(:focus-visible) {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    & :where([data-slot='tabs-list'], [data-slot='toggle-group']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.25rem;
+    }
+    &
+      :where(
+        [data-slot='tabs-tab'][data-selected],
+        [data-slot='toggle'][data-pressed]
+      ) {
+      background: var(--muted);
+      font-weight: 600;
+    }
+    & :where([data-slot='tabs-panel']) {
+      padding-top: 0.75rem;
+    }
+    & :where([data-slot='accordion-item']) {
+      border-bottom: 1px solid var(--border);
+    }
+    &
+      :where(
+        [data-slot='accordion-trigger'],
+        [data-slot='collapsible-trigger']
+      ) {
+      width: 100%;
+      text-align: start;
+      font-weight: 500;
+    }
+    &
+      :where(
+        [data-slot='progress-track'],
+        [data-slot='meter-track'],
+        [data-slot='slider-track']
+      ) {
+      display: block;
+      height: 0.5rem;
+      border-radius: 999px;
+      background: var(--muted);
+      overflow: hidden;
+    }
+    &
+      :where(
+        [data-slot='progress-indicator'],
+        [data-slot='meter-indicator'],
+        [data-slot='slider-indicator']
+      ) {
+      display: block;
+      height: 100%;
+      background: var(--chart-1);
+    }
+    & :where([data-slot='slider-thumb']) {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+    & :where([data-slot='switch']) {
+      display: inline-flex;
+      width: 2.25rem;
+      height: 1.25rem;
+      border-radius: 999px;
+      background: var(--input);
+      padding: 2px;
+    }
+    & :where([data-slot='switch'][data-checked]) {
+      background: var(--primary);
+    }
+    & :where([data-slot='switch-thumb']) {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 999px;
+      background: var(--background);
+    }
+    & :where([data-slot='switch'][data-checked] [data-slot='switch-thumb']) {
+      translate: 1rem 0;
+    }
+    & :where([data-slot='timeline']) {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    & :where([data-slot='timeline-item']) {
+      border-inline-start: 2px solid var(--border);
+      padding-inline-start: 0.75rem;
+    }
+    & :where([data-slot='timeline-time'], [data-slot='timeline-description']) {
+      color: var(--muted-foreground);
+      font-size: 0.75rem;
+    }
+    & :where([data-slot='timeline-title']) {
+      font-weight: 600;
+    }
+    & :where([data-slot='separator']) {
+      border-top: 1px solid var(--border);
+    }
+    & :where(input, textarea, select, [data-slot='select-trigger']) {
+      border: 1px solid var(--input);
+      border-radius: calc(var(--radius) - 2px);
+      background: var(--background);
+      padding: 0.25rem 0.5rem;
+      font: inherit;
+    }
+  }
+}

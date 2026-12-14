@@ -65,7 +65,7 @@ function serve(model: MockLanguageModelV4, status?: number) {
       instructions: 'test',
       models: [{ name: 'test/a', model }],
       serverTools: [],
-      views: true,
+      render: true,
     });
   });
   vi.stubGlobal('fetch', fetchStub);
@@ -134,23 +134,18 @@ describe('usePageAgentChat', () => {
     expect(JSON.stringify(posts[1])).toContain('page is gone');
   });
 
-  it('refuses a view that breaks the catalog, then shows the repaired one', async () => {
-    const view = (value?: string) => ({
+  it('shows the repaired render, in the same request, with the tool results before it', async () => {
+    const meter = (value?: unknown) => ({
       title: 'Total',
-      spec: {
-        root: 'a',
-        elements: {
-          a: {
-            type: 'Stat',
-            props: { label: 'Items', ...(value && { value }) },
-          },
-        },
+      root: {
+        type: value === undefined ? 'Metre' : 'Meter',
+        props: { value },
       },
     });
     const posts = serve(
       scripted(
-        call('show_view', view()),
-        call('show_view', view('8')),
+        call('render', meter()),
+        call('render', meter({ $data: '/-1/output' })),
         text('Here is the total.'),
       ),
     );
@@ -158,12 +153,13 @@ describe('usePageAgentChat', () => {
     act(() => {
       result.current.send('show the total');
     });
-    await waitFor(() => expect(posts).toHaveLength(3));
-    expect(JSON.stringify(posts[1])).toContain('elements.a.props.value');
+    await waitFor(() => expect(result.current.busy).toBe(false));
     await waitFor(() => expect(result.current.view?.title).toBe('Total'));
-    expect(result.current.view?.spec.elements.a.props).toEqual({
-      label: 'Items',
-      value: '8',
+    // Both renders ran on the server: the browser had nothing to send back.
+    expect(posts).toHaveLength(1);
+    expect(result.current.view?.root).toEqual({
+      type: 'Meter',
+      props: { value: { $data: '/-1/output' } },
     });
     act(() => result.current.closeView());
     expect(result.current.view).toBeNull();

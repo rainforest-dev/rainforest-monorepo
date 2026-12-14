@@ -2,13 +2,16 @@ import { useChat } from '@ai-sdk/react';
 import type { createAgent } from '@ui-sdk/react/agent';
 import {
   DefaultChatTransport,
+  getToolName,
+  isToolUIPart,
   lastAssistantMessageIsCompleteWithToolCalls,
   type UIMessage,
 } from 'ai';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { checkView, type PageView } from '../view/catalog';
+import { NOT_VIEW_DATA } from '../view/spec';
 import { trimPageReads } from './trim';
+import type { PageView, ToolResult } from './view';
 
 export type PageAgentMessage = UIMessage<{ model?: string }>;
 export type PageBridge = ReturnType<typeof createAgent>;
@@ -16,8 +19,53 @@ type PageTool = 'snapshot' | 'query' | 'act';
 
 /** The bridge's own tools: the server declares them, and the browser runs them. */
 export const PAGE_TOOLS: readonly string[] = ['snapshot', 'query', 'act'];
-/** The tool that hands the page a generated view. */
-export const VIEW_TOOL = 'show_view';
+/** The tool whose input is what the agent made for the page. Named as the server names it. */
+export const RENDER_TOOL = 'render';
+
+/**
+ * `sendAutomaticallyWhen` for a page agent: send again only when the browser ran a page tool in
+ * the last step. Tools that run on the server already continued there, so a reply that ended
+ * after them is finished, and sending it again would only pay for the same answer twice.
+ */
+export function resendAfterPageTools({
+  messages,
+}: {
+  messages: UIMessage[];
+}): boolean {
+  if (!lastAssistantMessageIsCompleteWithToolCalls({ messages })) return false;
+  const parts = messages.at(-1)?.parts ?? [];
+  let start = parts.length - 1;
+  while (start >= 0 && parts[start]?.type !== 'step-start') start--;
+  return parts
+    .slice(start + 1)
+    .some(
+      (part) => isToolUIPart(part) && PAGE_TOOLS.includes(getToolName(part)),
+    );
+}
+
+/** The latest thing the agent rendered, with every tool result of the conversation before it. */
+export function latestView(messages: readonly UIMessage[]): PageView | null {
+  const results: ToolResult[] = [];
+  let view: PageView | null = null;
+  for (const message of messages)
+    for (const part of message.parts) {
+      if (!isToolUIPart(part)) continue;
+      const tool = getToolName(part);
+      if (tool === RENDER_TOOL) {
+        if (part.state !== 'output-available') continue;
+        const input = part.input as { title?: unknown; root?: unknown };
+        if (input?.root === undefined) continue;
+        view = {
+          id: part.toolCallId,
+          title: typeof input.title === 'string' ? input.title : '',
+          root: input.root as PageView['root'],
+          toolResults: [...results],
+        };
+      } else if (part.state === 'output-available' && !NOT_VIEW_DATA.has(tool))
+        results.push({ tool, input: part.input, output: part.output });
+    }
+  return view;
+}
 
 export interface PageAgentChatOptions {
   /** The route that serves `GET` (which models answer) and `POST` (one reply). */
@@ -56,7 +104,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   const models = useAgentModels(api);
   const [tooLong, setTooLong] = useState(false);
   const [limited, setLimited] = useState(false);
-  const [view, setView] = useState<PageView | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
   const turn = useRef(new AbortController());
 
   const transport = useMemo(
@@ -86,29 +134,9 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     error,
   } = useChat<PageAgentMessage>({
     transport,
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    sendAutomaticallyWhen: resendAfterPageTools,
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
-      if (toolCall.toolName === VIEW_TOOL) {
-        // A view that breaks the catalog goes back as an error, so the model repairs it.
-        const checked = checkView(toolCall.input);
-        if (checked.ok) setView(checked.view);
-        void addToolOutput(
-          checked.ok
-            ? {
-                tool: VIEW_TOOL,
-                toolCallId: toolCall.toolCallId,
-                output: { shown: true },
-              }
-            : {
-                tool: VIEW_TOOL,
-                toolCallId: toolCall.toolCallId,
-                state: 'output-error',
-                errorText: `The view was not shown. Fix these and call show_view again:\n${checked.issues.slice(0, 12).join('\n')}`,
-              },
-        );
-        return;
-      }
       if (!PAGE_TOOLS.includes(toolCall.toolName)) return;
       const tool = toolCall.toolName as PageTool;
       try {
@@ -130,6 +158,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     },
   });
 
+  const latest = useMemo(() => latestView(messages), [messages]);
+  const view = latest && latest.id !== closed ? latest : null;
   const busy = status === 'submitted' || status === 'streaming';
   const off = models !== null && models.length === 0;
   const ready = models !== null && !off && !busy && !tooLong;
@@ -145,10 +175,10 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     tooLong,
     /** The server refused the last request as one too many; a later one may pass. */
     limited,
-    /** The latest view the agent generated, until the reader closes it. */
+    /** The latest thing the agent rendered, until the reader closes it. */
     view,
     closeView() {
-      setView(null);
+      if (latest) setClosed(latest.id);
     },
     error: tooLong || limited ? undefined : error,
     send(text: string) {
@@ -166,7 +196,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       setMessages([]);
       setTooLong(false);
       setLimited(false);
-      setView(null);
+      setClosed(null);
     },
   };
 }

@@ -32,3 +32,6 @@ libs/search/src/node/fixtures
 
 apps/personal-website/src/data/search-neighbours.json
 apps/personal-website/.cache
+
+# Generated from @ui-sdk/react by libs/page-agent/scripts/ui-sdk-gen.mjs
+**/*.gen.ts

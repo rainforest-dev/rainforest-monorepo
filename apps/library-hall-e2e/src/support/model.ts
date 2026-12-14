@@ -44,33 +44,71 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
   const answers = messages.slice(lastUser + 1).filter((m) => m.role === 'tool');
 
   if (/總覽|overview/i.test(request)) {
-    // The first view breaks the catalog (a Stat with no value), as a model's sometimes does;
-    // the page refuses it and says why, and the second is the repair.
-    const stat = (value?: string) => ({
+    // The first view names a part ui-sdk does not have, as a model sometimes does; the server
+    // refuses it and says why, and the second is the repair, built from real ui-sdk tabs.
+    const overview = (total: string) => ({
       title: '館藏總覽',
-      spec: {
-        root: 'page',
-        elements: {
-          page: { type: 'Column', props: {}, children: ['total', 'shelves'] },
-          total: {
-            type: 'Stat',
-            props: { label: '館藏', ...(value && { value }) },
+      root: {
+        type: 'div',
+        children: [
+          { type: 'h2', children: ['館藏總覽'] },
+          { type: total, children: ['8'] },
+          {
+            type: 'Tabs',
+            props: { defaultValue: 'shelves' },
+            children: [
+              {
+                type: 'TabsList',
+                props: { 'aria-label': '總覽' },
+                children: [
+                  {
+                    type: 'TabsTab',
+                    props: { value: 'shelves' },
+                    children: ['館別'],
+                  },
+                ],
+              },
+              {
+                type: 'TabsPanel',
+                props: { value: 'shelves' },
+                children: [
+                  {
+                    type: 'table',
+                    children: [
+                      {
+                        type: 'tbody',
+                        children: [
+                          {
+                            type: 'tr',
+                            children: [
+                              { type: 'td', children: ['書'] },
+                              { type: 'td', children: ['3'] },
+                            ],
+                          },
+                          {
+                            type: 'tr',
+                            children: [
+                              { type: 'td', children: ['筆記本'] },
+                              { type: 'td', children: ['2'] },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
           },
-          shelves: {
-            type: 'Table',
-            props: {
-              columns: ['館別', '數量'],
-              rows: [
-                ['書', '3'],
-                ['筆記本', '2'],
-              ],
-            },
-          },
-        },
+        ],
       },
     });
-    if (answers.length === 0) return { tool: 'show_view', input: stat() };
-    if (answers.length === 1) return { tool: 'show_view', input: stat('8') };
+    // Both renders run on the server, so they come back in one request.
+    const rendered = messages
+      .slice(lastUser + 1)
+      .filter((m) => m.role === 'tool').length;
+    if (rendered === 0) return { tool: 'render', input: overview('Stat') };
+    if (rendered === 1) return { tool: 'render', input: overview('p') };
     return { text: '我把館藏整理成一張總覽。' };
   }
 

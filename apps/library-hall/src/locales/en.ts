@@ -168,7 +168,8 @@ export const en: Translation<typeof zh> = {
         act: 'Changed the page',
         actFailed: 'Could not change the page',
         search_library: 'Searched the library',
-        show_view: 'Drew a view',
+        render: 'Made a view',
+        ui_sdk_docs: 'Read the component docs',
         failed: 'A tool failed',
       },
       suggestions: [

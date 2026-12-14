@@ -2,61 +2,88 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { checkView } from '../view/catalog';
-import { PageAgentView } from './view';
+import type { ViewNode } from '../view/spec';
+import { PageAgentView, type ToolResult } from './view';
 
 afterEach(cleanup);
 
+const results: ToolResult[] = [
+  {
+    tool: 'search_library',
+    input: { query: 'go' },
+    output: {
+      results: [
+        { title: 'The Go Programming Language', href: '/books/1' },
+        { title: 'Learning Go', href: '/books/2' },
+      ],
+    },
+  },
+];
+
+const draw = (root: ViewNode) =>
+  render(
+    <PageAgentView
+      view={{ id: 'v', title: 'View', root, toolResults: results }}
+    />,
+  );
+
 describe('PageAgentView', () => {
-  it('draws a checked view: headings, numbers, table cells, bars and links', () => {
-    const checked = checkView({
-      title: 'Shelves',
-      spec: {
-        root: 'page',
-        elements: {
-          page: {
-            type: 'Column',
-            props: {},
-            children: ['heading', 'stats', 'table', 'chart', 'list'],
-          },
-          heading: {
-            type: 'Text',
-            props: { text: 'Two shelves', usageHint: 'h1' },
-          },
-          stats: { type: 'Grid', props: { columns: 2 }, children: ['books'] },
-          books: {
-            type: 'Card',
-            props: { title: 'Books' },
-            children: ['count'],
-          },
-          count: { type: 'Stat', props: { label: 'Titles', value: '14' } },
-          table: {
-            type: 'Table',
-            props: {
-              columns: ['Title', 'Year'],
-              rows: [['Copper Tides', '2019']],
-            },
-          },
-          chart: {
-            type: 'BarChart',
-            props: { bars: [{ label: 'Books', value: 14 }] },
-          },
-          list: {
-            type: 'List',
-            props: { items: [{ title: 'Copper Tides', href: '/books/7' }] },
-          },
+  it('draws real ui-sdk parts beside plain HTML', async () => {
+    draw({
+      type: 'Tabs',
+      props: { defaultValue: 'books' },
+      children: [
+        {
+          type: 'TabsList',
+          props: { 'aria-label': 'Shelves' },
+          children: [
+            { type: 'TabsTab', props: { value: 'books' }, children: ['Books'] },
+          ],
         },
-      },
+        {
+          type: 'TabsPanel',
+          props: { value: 'books' },
+          children: [{ type: 'h2', children: ['Two books'] }],
+        },
+      ],
     });
-    if (!checked.ok) throw new Error(checked.issues.join('\n'));
-    render(<PageAgentView view={checked.view} />);
-    expect(screen.getByRole('heading', { name: 'Two shelves' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Books' })).toBeTruthy();
-    expect(screen.getByText('14', { selector: 'span.text-2xl' })).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Year' })).toBeTruthy();
-    expect(screen.getByRole('cell', { name: '2019' })).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Copper Tides' }).getAttribute('href'),
-    ).toBe('/books/7');
+    const tab = await screen.findByRole('tab', { name: 'Books' });
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Two books' })).toBeTruthy();
+  });
+
+  it('fills $data and repeats $each over the tool results', async () => {
+    draw({
+      type: 'ul',
+      children: [
+        {
+          type: '$each',
+          props: { items: { $data: '/0/output/results' } },
+          children: [
+            {
+              type: 'li',
+              children: [
+                {
+                  type: 'a',
+                  props: { href: { $item: '/href' } },
+                  children: [{ $item: '/title' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const links = await screen.findAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['The Go Programming Language', '/books/1'],
+      ['Learning Go', '/books/2'],
+    ]);
+  });
+
+  it('draws nothing for a tree the server would refuse', async () => {
+    const { container } = draw({ type: 'script', children: ['alert(1)'] });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.innerHTML).toBe('');
   });
 });

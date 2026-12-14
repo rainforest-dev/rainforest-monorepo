@@ -1,7 +1,7 @@
 import { rateLimiter } from '@rainforest-dev/page-agent';
 import { describe, expect, it } from 'vitest';
 
-import { SITE_AGENT_LIMITS, siteAgentHandlers, siteAgentTools } from './server';
+import { SITE_AGENT_LIMIT, siteAgentHandlers, siteAgentTools } from './server';
 
 const post = (body: unknown) =>
   new Request('https://rainforest.tools/api/agent', {
@@ -18,15 +18,11 @@ const env = {
   SITE_AGENT_MODELS: 'anthropic/claude-sonnet-5-5',
   ANTHROPIC_API_KEY: 'test-key',
 };
-const loose = () =>
-  rateLimiter({ perClient: 100, total: 100, windowMs: 60_000 });
 
-describe('SITE_AGENT_LIMITS', () => {
-  it('keeps the request cap, the one a client cannot step around, close to the question cap', () => {
-    const { questions, requests } = SITE_AGENT_LIMITS;
-    expect(requests.windowMs).toBe(questions.windowMs);
-    expect(requests.perClient).toBeLessThanOrEqual(questions.perClient * 3);
-    expect(requests.total).toBeLessThanOrEqual(questions.total * 3);
+describe('SITE_AGENT_LIMIT', () => {
+  it('caps each visitor and nobody else', () => {
+    expect(SITE_AGENT_LIMIT.perClient).toBeGreaterThan(0);
+    expect(SITE_AGENT_LIMIT.total).toBe(Number.POSITIVE_INFINITY);
   });
 });
 
@@ -51,47 +47,20 @@ describe('siteAgentHandlers', () => {
   });
 
   it('refuses a bad request before it counts against the visitor', async () => {
-    const question = rateLimiter({ perClient: 1, total: 5, windowMs: 60_000 });
-    const { POST } = siteAgentHandlers(env, { question, request: loose() });
+    const limit = rateLimiter({ perClient: 1, total: 5, windowMs: 60_000 });
+    const { POST } = siteAgentHandlers(env, limit);
     expect((await POST(post({ messages: [] }), '1.1.1.1')).status).toBe(400);
-    expect(question('1.1.1.1')).toEqual({ ok: true });
+    expect(limit('1.1.1.1')).toEqual({ ok: true });
   });
 
   it('answers 429 with Retry-After once a visitor is past the cap', async () => {
-    const question = rateLimiter({ perClient: 1, total: 5, windowMs: 60_000 });
-    question('1.1.1.1');
-    const { POST } = siteAgentHandlers(env, { question, request: loose() });
+    const limit = rateLimiter({ perClient: 1, total: 5, windowMs: 60_000 });
+    limit('1.1.1.1');
+    const { POST } = siteAgentHandlers(env, limit);
     const response = await POST(post(hello), '1.1.1.1');
     expect(response.status).toBe(429);
     expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(await response.json()).toMatchObject({ scope: 'client' });
-  });
-});
-
-describe('the two caps', () => {
-  const afterTool = {
-    messages: [
-      ...hello.messages,
-      { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: '…' }] },
-    ],
-  };
-
-  it('does not charge a tool round trip as a question', async () => {
-    const question = rateLimiter({ perClient: 1, total: 5, windowMs: 60_000 });
-    question('1.1.1.1');
-    const { POST } = siteAgentHandlers(env, { question, request: loose() });
-    // Past the question cap, yet a follow-up post of the same question still goes through.
-    expect((await POST(post(afterTool), '1.1.1.1')).status).toBe(200);
-  });
-
-  it('still stops a client that only ever sends round trips', async () => {
-    const request = rateLimiter({ perClient: 1, total: 5, windowMs: 60_000 });
-    request('1.1.1.1');
-    const { POST } = siteAgentHandlers(env, {
-      question: loose(),
-      request,
-    });
-    expect((await POST(post(afterTool), '1.1.1.1')).status).toBe(429);
   });
 });
 

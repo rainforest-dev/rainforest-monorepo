@@ -77,7 +77,7 @@ test.describe('the desk', () => {
     await expect(count(page)).toHaveText('8 項館藏');
   });
 
-  test('the assistant draws a view, repairing one the page refused', async ({
+  test('the assistant draws a view from ui-sdk parts, repairing one the server refused', async ({
     page,
   }) => {
     await ask(page, '給我一張館藏總覽');
@@ -85,10 +85,14 @@ test.describe('the desk', () => {
     await expect(view.getByRole('heading', { name: '館藏總覽' })).toBeVisible();
     await expect(view.getByRole('cell', { name: '筆記本' })).toBeVisible();
     await expect(view.getByText('8', { exact: true })).toBeVisible();
+    await expect(view.getByRole('tab', { name: '館別' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     // The refused view shows as a failed tool, the repaired one as drawn.
-    await expect(chat(page).locator('[data-tool="show_view"]')).toHaveText([
+    await expect(chat(page).locator('[data-tool="render"]')).toHaveText([
       '工具執行失敗',
-      '產生了畫面',
+      '做了一個畫面',
     ]);
     await expect(chat(page)).toContainText('我把館藏整理成一張總覽。');
     // The controls under the view are untouched, and the view closes.
