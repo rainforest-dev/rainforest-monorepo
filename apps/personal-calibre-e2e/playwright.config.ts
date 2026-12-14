@@ -3,7 +3,7 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { defineConfig, devices } from '@playwright/test';
 
 import { MCP_SECRET } from './src/support/mcp';
-import { PORT } from './src/support/port';
+import { MODEL_PORT, PORT } from './src/support/port';
 import { APP_DB_PATH, FIXTURES_DIR } from './src/support/seed';
 
 const externalServer = process.env['BASE_URL'];
@@ -46,6 +46,8 @@ export default defineConfig({
           CALIBRE_E2E: '1',
           CALIBRE_EMBED: 'fake',
           CALIBRE_MCP_SECRET: MCP_SECRET,
+          CALIBRE_AGENT_MODELS: 'local/stand-in',
+          CALIBRE_AGENT_LOCAL_URL: `http://127.0.0.1:${MODEL_PORT}/v1`,
         },
       },
   projects: [

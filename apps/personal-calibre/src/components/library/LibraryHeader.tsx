@@ -3,7 +3,9 @@
 import {
   LibraryBar,
   type RenderShellLink,
+  useLibraryLocale,
 } from '@rainforest-dev/library-shell';
+import { SparklesIcon } from 'lucide-react';
 import Link from 'next/link';
 
 import { BASE_PATH } from '@/lib';
@@ -35,11 +37,21 @@ const renderLink: RenderShellLink = (
  * book search sit in the row under it.
  */
 export function LibraryHeader({ isList }: { isList: boolean }) {
+  const locale = useLibraryLocale();
   return (
     <LibraryBar
       current="books"
       renderLink={renderLink}
       sections={isList && <LibrarySections />}
-    />
+    >
+      <Link
+        href="/assistant"
+        prefetch={false}
+        className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring hidden h-9 items-center gap-1.5 rounded-md px-2.5 text-sm focus-visible:outline-2 sm:inline-flex"
+      >
+        <SparklesIcon aria-hidden className="size-4" />
+        {locale === 'zh' ? '助理' : 'Assistant'}
+      </Link>
+    </LibraryBar>
   );
 }
