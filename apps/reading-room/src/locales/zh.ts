@@ -4,7 +4,6 @@ export const zh = {
     sections: '報架分區',
     rack: '報架',
     sources: '來源',
-    assistant: '助理',
   },
   rack: {
     title: '報架',

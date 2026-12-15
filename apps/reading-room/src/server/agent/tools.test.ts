@@ -1,6 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 
 import type { McpTool } from '@rainforest-dev/mcp-kit';
+import { KB_TEXT_MAX } from '@rainforest-dev/reading-tools';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -8,7 +9,7 @@ import { parseReadingQueue, type ReadingQueue } from '@/lib';
 import { buildKbIndex, type KbIndex } from '@/server/kb';
 import { type FixtureVault, writeFixtureVault } from '@/server/kb/kb.fixtures';
 
-import { KB_TEXT_MAX, type ReadingDeps, readingTools } from './tools';
+import { type RoomSources, roomTools } from './tools';
 
 const QUEUE = parseReadingQueue(
   readFileSync(
@@ -26,7 +27,7 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(vault.root, { recursive: true, force: true }));
 
-const deps = (over: Partial<ReadingDeps> = {}): ReadingDeps => ({
+const deps = (over: Partial<RoomSources> = {}): RoomSources => ({
   queue: () => QUEUE,
   sources: () => [
     {
@@ -55,13 +56,13 @@ const deps = (over: Partial<ReadingDeps> = {}): ReadingDeps => ({
 });
 
 function run(name: string, input: Record<string, unknown> = {}, d = deps()) {
-  const tool = readingTools(d).find((t) => t.name === name) as McpTool;
+  const tool = roomTools(d).find((t) => t.name === name) as McpTool;
   return tool.run(z.object(tool.input).parse(input), {});
 }
 
 describe('readingTools', () => {
   it('marks every tool read-only', () => {
-    for (const tool of readingTools(deps()))
+    for (const tool of roomTools(deps()))
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
   });
 

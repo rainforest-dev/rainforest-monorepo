@@ -3,6 +3,7 @@ import {
   isToolContent,
   type McpTool,
   type ToolContent,
+  type ToolContext,
 } from '@rainforest-dev/mcp-kit';
 import { agentTools } from '@ui-sdk/core/agent';
 import {
@@ -117,12 +118,15 @@ export function contentAsData(result: ToolContent): unknown {
 }
 
 /** A tool this server already serves over MCP, run here for the page agent. */
-export function serverTool(mcp: McpTool): ToolSet[string] {
+export function serverTool(
+  mcp: McpTool,
+  context: ToolContext = {},
+): ToolSet[string] {
   return tool({
     description: mcp.description,
     inputSchema: z.object(mcp.input),
     execute: async (input) => {
-      const result = await mcp.run(input as Record<string, unknown>, {});
+      const result = await mcp.run(input as Record<string, unknown>, context);
       return isToolContent(result) ? contentAsData(result) : result;
     },
   });
@@ -134,6 +138,8 @@ export interface PageAgentOptions {
   models: readonly AgentModel[];
   /** Tools that run on the server, next to the page's own. */
   serverTools: readonly McpTool[];
+  /** Who the server tools run as, e.g. the login a forwarded tool passes on. */
+  toolContext?: ToolContext;
   /** Give the agent `render` and `ui_sdk_docs`. The page draws what it renders (`PageAgentView`). */
   render?: boolean;
   onFallback?: (event: FallbackEvent) => void;
@@ -142,7 +148,14 @@ export interface PageAgentOptions {
 /** One reply of a page agent as a UI message stream, from the first model of the chain that answers. */
 export async function pageAgentResponse(
   messages: UIMessage[],
-  { instructions, models, serverTools, render, onFallback }: PageAgentOptions,
+  {
+    instructions,
+    models,
+    serverTools,
+    toolContext,
+    render,
+    onFallback,
+  }: PageAgentOptions,
   signal?: AbortSignal,
 ): Promise<Response> {
   let answeredBy: string | undefined;
@@ -170,7 +183,9 @@ export async function pageAgentResponse(
         [RENDER_TOOL]: renderTool(),
         ui_sdk_docs: uiSdkDocsTool(),
       }),
-      ...Object.fromEntries(serverTools.map((t) => [t.name, serverTool(t)])),
+      ...Object.fromEntries(
+        serverTools.map((t) => [t.name, serverTool(t, toolContext)]),
+      ),
     },
     // Keep going while the model calls tools that run here; a page tool ends the request,
     // and the browser sends its result back for the next one.

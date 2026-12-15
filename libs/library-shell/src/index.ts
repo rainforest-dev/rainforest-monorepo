@@ -6,6 +6,7 @@ export * from './i18n';
 export * from './i18n-provider';
 export * from './ids';
 export * from './layout';
+export * from './library-agent';
 export * from './library-bar';
 export * from './locale-switch';
 export * from './not-found';

@@ -15,6 +15,7 @@ import {
 } from './collection-nav';
 import { useReturnPoint } from './hooks';
 import { useLibraryLocale, useLibraryT } from './i18n-provider';
+import { LibraryAgent } from './library-agent';
 import { LocaleSwitch } from './locale-switch';
 import { ShellHeader } from './shell-header';
 import { ShellSearch } from './shell-search';
@@ -40,6 +41,11 @@ export interface LibraryBarProps {
    * app is served: the bar then names the collection and links nowhere else.
    */
   collections?: boolean;
+  /**
+   * The library assistant's button and panel. Off on an old hostname, which does not serve the
+   * hall's `/api/agent`, and on a page that mounts the assistant itself, like the desk.
+   */
+  assistant?: boolean;
 }
 
 /**
@@ -57,6 +63,7 @@ export function LibraryBar({
   children,
   sections,
   collections = true,
+  assistant = collections,
 }: LibraryBarProps) {
   useReturnPoint(current);
   const t = useLibraryT();
@@ -81,6 +88,7 @@ export function LibraryBar({
           <CollectionNav current={current} renderLink={renderLink} />
         )}
         {children}
+        {assistant && <LibraryAgent />}
         {collections && (
           <ShellSearch className="order-last w-full lg:order-none lg:ml-auto lg:w-80" />
         )}

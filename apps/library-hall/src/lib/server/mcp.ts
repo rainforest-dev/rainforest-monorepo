@@ -17,6 +17,7 @@ import {
   ToolInputError,
 } from '@rainforest-dev/mcp-kit';
 import { NOTEBOOK_TOOL_DEFINITIONS } from '@rainforest-dev/notebook-tools';
+import { READING_TOOL_DEFINITIONS } from '@rainforest-dev/reading-tools';
 import { z } from 'zod';
 
 import { SOURCE_COLLECTIONS } from './collections';
@@ -44,6 +45,11 @@ export const FORWARDED_COLLECTIONS = {
     tools: NOTEBOOK_TOOL_DEFINITIONS,
     header: 'x-notebook-gateway',
     secretEnv: 'LIBRARY_NOTEBOOKS_MCP_SECRET',
+  },
+  rack: {
+    tools: READING_TOOL_DEFINITIONS,
+    header: 'x-rack-gateway',
+    secretEnv: 'LIBRARY_RACK_MCP_SECRET',
   },
 } as const;
 type ForwardedCollection = keyof typeof FORWARDED_COLLECTIONS;
@@ -135,7 +141,7 @@ export const searchLibraryTool = (search: LibrarySearch): McpTool =>
     },
   });
 
-/** `search_library`, then the book and notebook tools, forwarded to the apps that run them. */
+/** `search_library`, then the book, notebook and reading-room tools, forwarded to their apps. */
 export function libraryTools(
   env: Env,
   {
@@ -150,6 +156,7 @@ export function libraryTools(
     searchLibraryTool(search),
     ...forwardedTools('books', env, fetchImpl),
     ...forwardedTools('notebooks', env, fetchImpl),
+    ...forwardedTools('rack', env, fetchImpl),
   ];
 }
 

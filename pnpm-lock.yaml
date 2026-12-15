@@ -263,6 +263,9 @@ importers:
       '@rainforest-dev/rainforest-ui':
         specifier: workspace:*
         version: link:../../libs/rainforest-ui
+      '@rainforest-dev/reading-tools':
+        specifier: workspace:*
+        version: link:../../libs/reading-tools
       '@rainforest-dev/search':
         specifier: workspace:*
         version: link:../../libs/search
@@ -484,9 +487,6 @@ importers:
       '@playwright/test':
         specifier: ^1.52.0
         version: 1.64.1
-      '@rainforest-dev/page-agent':
-        specifier: workspace:*
-        version: link:../../libs/page-agent
       '@types/better-sqlite3':
         specifier: ^7.6.13
         version: 7.6.13
@@ -723,9 +723,6 @@ importers:
       '@playwright/test':
         specifier: ^1.52.0
         version: 1.64.1
-      '@rainforest-dev/page-agent':
-        specifier: workspace:*
-        version: link:../../libs/page-agent
       '@types/better-sqlite3':
         specifier: ^7.6.13
         version: 7.6.13
@@ -1000,6 +997,9 @@ importers:
       '@rainforest-dev/rainforest-ui':
         specifier: workspace:*
         version: link:../../libs/rainforest-ui
+      '@rainforest-dev/reading-tools':
+        specifier: workspace:*
+        version: link:../../libs/reading-tools
       '@rainforest-dev/search':
         specifier: workspace:*
         version: link:../../libs/search
@@ -1052,6 +1052,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.0
+        version: 1.32.1(zod@4.6.7)
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
@@ -1085,9 +1088,6 @@ importers:
       '@playwright/test':
         specifier: ^1.63.0
         version: 1.64.1
-      '@rainforest-dev/page-agent':
-        specifier: workspace:*
-        version: link:../../libs/page-agent
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.9
@@ -1172,12 +1172,18 @@ importers:
       '@rainforest-dev/library-contract':
         specifier: workspace:*
         version: link:../library-contract
+      '@rainforest-dev/page-agent':
+        specifier: workspace:*
+        version: link:../page-agent
       '@rainforest-dev/rainforest-react':
         specifier: workspace:*
         version: link:../rainforest-react
       '@rainforest-dev/web-ai':
         specifier: workspace:*
         version: link:../web-ai
+      '@ui-sdk/react':
+        specifier: 0.1.0-beta.25
+        version: 0.1.0-beta.25(@types/react@19.2.9)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       i18next:
         specifier: ^26.7.2
         version: 26.7.2(typescript@6.0.3)
@@ -1507,6 +1513,25 @@ importers:
       vite-bundle-analyzer:
         specifier: ^0.18.0
         version: 0.18.1
+
+  libs/reading-tools:
+    dependencies:
+      '@rainforest-dev/mcp-kit':
+        specifier: workspace:*
+        version: link:../mcp-kit
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.0
+        version: 1.32.1(zod@4.6.7)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.9
+      vite-plugin-dts:
+        specifier: ^4.5.4
+        version: 4.5.4(@types/node@25.9.9)(rollup@4.65.0)(typescript@6.0.3)(vite@8.4.2(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.104.1)(sass@1.104.1)(terser@5.51.2)(yaml@2.9.1))
 
   libs/search:
     devDependencies:

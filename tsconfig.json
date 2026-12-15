@@ -86,6 +86,9 @@
     },
     {
       "path": "./libs/page-agent"
+    },
+    {
+      "path": "./libs/reading-tools"
     }
   ],
   "compilerOptions": {

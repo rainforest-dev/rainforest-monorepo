@@ -1,1 +1,1 @@
-export * from './desk-agent';
+export * from './library-agent';

@@ -23,7 +23,7 @@ export interface AgentModels {
  * `anthropic/<model>` (needs `ANTHROPIC_API_KEY`) and `local/<model>`, any OpenAI-compatible
  * server such as Ollama at `<prefix>_LOCAL_URL` (key, if it wants one, in `<prefix>_LOCAL_KEY`).
  * An entry that lacks its settings is skipped, so one env line can name the whole chain on
- * every machine. Each app passes its own prefix, such as `DESK_AGENT`.
+ * every machine. Each app passes its own prefix, such as `LIBRARY_AGENT`.
  */
 export function agentModels(env: Env, prefix: string): AgentModels {
   const MODELS_ENV = `${prefix}_MODELS`;

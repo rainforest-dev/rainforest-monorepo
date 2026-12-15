@@ -7,7 +7,6 @@ export const en: Translation<typeof zh> = {
     sections: 'Rack sections',
     rack: 'Rack',
     sources: 'Sources',
-    assistant: 'Assistant',
   },
   rack: {
     title: 'Rack',

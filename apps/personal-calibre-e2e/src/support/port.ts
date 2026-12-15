@@ -7,6 +7,3 @@ const portForCheckout = (root: string) =>
 
 export const PORT =
   Number(process.env['CALIBRE_E2E_PORT']) || portForCheckout(workspaceRoot);
-
-/** The assistant's stand-in model listens on the next port. */
-export const MODEL_PORT = PORT + 1;

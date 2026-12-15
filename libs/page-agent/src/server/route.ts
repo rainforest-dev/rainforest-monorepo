@@ -1,4 +1,4 @@
-import type { McpTool } from '@rainforest-dev/mcp-kit';
+import type { McpTool, ToolContext } from '@rainforest-dev/mcp-kit';
 
 import { pageAgentResponse, readAgentRequest } from './agent';
 import { type AgentModels, agentModels } from './models';
@@ -21,6 +21,8 @@ export interface PageAgentRouteOptions {
   readOnly?: boolean;
   /** A per-visitor cap for a public route; a private app behind its own gate needs none. */
   limit?: (client: string) => RateDecision;
+  /** Who the app's tools run as: the login a forwarded tool passes on to its own app. */
+  toolContext?: ToolContext;
   /** The model chain, when not read from `env`: for tests. */
   models?: AgentModels;
 }
@@ -36,7 +38,8 @@ export function isReadOnlyTool(tool: McpTool): boolean {
  * page tools run in the browser, the app's MCP tools run here, and the agent can render.
  */
 export function pageAgentHandlers(options: PageAgentRouteOptions) {
-  const { env, prefix, name, instructions, readOnly, limit } = options;
+  const { env, prefix, name, instructions, readOnly, limit, toolContext } =
+    options;
   let chain: AgentModels | undefined;
   let tools: McpTool[] | undefined;
   const models = (): AgentModels => {
@@ -55,7 +58,12 @@ export function pageAgentHandlers(options: PageAgentRouteOptions) {
   };
   return {
     /** `/api/agent/tools`: the same tools for a browser's own agent over WebMCP, model or none. */
-    tools: pageToolsHandlers({ tools: serverTools, name, limit }),
+    tools: pageToolsHandlers({
+      tools: serverTools,
+      name,
+      limit,
+      ...(toolContext && { toolContext }),
+    }),
     GET: (): Response =>
       Response.json(
         { models: models().models.map(({ name: model }) => model) },
@@ -86,6 +94,7 @@ export function pageAgentHandlers(options: PageAgentRouteOptions) {
           instructions,
           models: available,
           serverTools: serverTools(),
+          ...(toolContext && { toolContext }),
           render: true,
           onFallback: ({ from, to, error }) =>
             console.warn(

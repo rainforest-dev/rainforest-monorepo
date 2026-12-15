@@ -2,7 +2,7 @@ import { workspaceRoot } from '@nx/devkit';
 import { nxE2EPreset } from '@nx/playwright/preset';
 import { defineConfig, devices } from '@playwright/test';
 
-import { DATA_DIR, MODEL_PORT, PORT } from './src/support/env';
+import { DATA_DIR, PORT } from './src/support/env';
 import { MCP_SECRET } from './src/support/mcp';
 
 const externalServer = process.env['BASE_URL'];
@@ -27,8 +27,6 @@ export default defineConfig({
           NOTEBOOK_DATA_DIR: DATA_DIR,
           NOTEBOOK_EMBED: 'fake',
           NOTEBOOK_MCP_SECRET: MCP_SECRET,
-          NOTEBOOK_AGENT_MODELS: 'local/stand-in',
-          NOTEBOOK_AGENT_LOCAL_URL: `http://127.0.0.1:${MODEL_PORT}/v1`,
         },
       },
   projects: [

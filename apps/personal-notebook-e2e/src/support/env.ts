@@ -16,6 +16,3 @@ const portForCheckout = (root: string) =>
 
 export const PORT =
   Number(process.env['NOTEBOOK_E2E_PORT']) || portForCheckout(workspaceRoot);
-
-/** The assistant's stand-in model listens next to the app. */
-export const MODEL_PORT = PORT + 1;

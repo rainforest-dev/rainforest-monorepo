@@ -1,11 +1,11 @@
-import { deskAgentHandlers } from '@/lib/server';
+import { libraryAgentHandlers } from '@/lib/server';
 
-let handlers: ReturnType<typeof deskAgentHandlers> | undefined;
-const desk = () => (handlers ??= deskAgentHandlers(process.env));
+let handlers: ReturnType<typeof libraryAgentHandlers> | undefined;
+const agent = () => (handlers ??= libraryAgentHandlers(process.env));
 
-/** `GET /api/agent/tools`: the tools a browser's own agent may call through the desk. */
-export const GET = (): Response => desk().tools.GET();
+/** `GET /api/agent/tools`: the tools a browser's own agent may call on any library page. */
+export const GET = (): Response => agent().tools.GET();
 
 /** `POST /api/agent/tools`: runs one of them, with or without a model on the server. */
 export const POST = (request: Request): Promise<Response> =>
-  desk().tools.POST(request);
+  agent().tools.POST(request);

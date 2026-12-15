@@ -1,6 +1,7 @@
 import {
   isToolContent,
   type McpTool,
+  type ToolContext,
   ToolInputError,
 } from '@rainforest-dev/mcp-kit';
 import { z } from 'zod';
@@ -42,6 +43,8 @@ export interface PageToolsOptions {
   name: string;
   /** A per-visitor cap for a public route. */
   limit?: (client: string) => RateDecision;
+  /** Who the tools run as, e.g. the login a forwarded tool passes on. */
+  toolContext?: ToolContext;
 }
 
 /**
@@ -50,7 +53,12 @@ export interface PageToolsOptions {
  * model, so it works when the server's assistant is off. `ui_sdk_docs` is always there, for
  * the page's `render`.
  */
-export function pageToolsHandlers({ tools, name, limit }: PageToolsOptions) {
+export function pageToolsHandlers({
+  tools,
+  name,
+  limit,
+  toolContext = {},
+}: PageToolsOptions) {
   let all: McpTool[] | undefined;
   const list = (): McpTool[] => (all ??= [...(tools?.() ?? []), uiSdkDocs]);
   return {
@@ -112,7 +120,7 @@ export function pageToolsHandlers({ tools, name, limit }: PageToolsOptions) {
           { status: 400 },
         );
       try {
-        const result = await tool.run(input.data, {});
+        const result = await tool.run(input.data, toolContext);
         return Response.json({
           result: isToolContent(result) ? contentAsData(result) : result,
         });

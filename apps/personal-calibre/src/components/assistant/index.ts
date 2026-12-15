@@ -1,1 +1,0 @@
-export { BooksAssistant } from './BooksAssistant';

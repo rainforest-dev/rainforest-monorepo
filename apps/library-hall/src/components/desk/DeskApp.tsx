@@ -73,6 +73,7 @@ export function DeskApp() {
     <>
       <LibraryBar
         current="hall"
+        assistant={false}
         sections={
           <SectionNav
             label={t('desk.sections')}

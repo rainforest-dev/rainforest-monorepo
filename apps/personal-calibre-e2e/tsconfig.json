@@ -20,9 +20,5 @@
     "src/**/*.d.ts"
   ],
   "exclude": ["out-tsc", "test-output"],
-  "references": [
-    {
-      "path": "../../libs/page-agent"
-    }
-  ]
+  "references": []
 }

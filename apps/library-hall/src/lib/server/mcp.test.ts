@@ -3,6 +3,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { BOOK_TOOL_DEFINITIONS } from '@rainforest-dev/book-tools';
 import type { MergedSearchResponse } from '@rainforest-dev/library-contract';
 import { NOTEBOOK_TOOL_DEFINITIONS } from '@rainforest-dev/notebook-tools';
+import { READING_TOOL_DEFINITIONS } from '@rainforest-dev/reading-tools';
 import { describe, expect, it, vi } from 'vitest';
 
 import { GATEWAY_HEADER, libraryMcpHandler, LOGIN_HEADER } from './mcp';
@@ -18,6 +19,8 @@ const ENV = {
   LIBRARY_BOOKS_MCP_SECRET: 'books-secret',
   LIBRARY_NOTEBOOKS_URL: 'http://notebooks.example.test/notebooks',
   LIBRARY_NOTEBOOKS_MCP_SECRET: 'notebooks-secret',
+  LIBRARY_RACK_URL: 'http://rack.example.test/rack',
+  LIBRARY_RACK_MCP_SECRET: 'rack-secret',
 };
 
 const MERGED: MergedSearchResponse = {
@@ -73,13 +76,14 @@ describe('library MCP', () => {
     ).toBe(401);
   });
 
-  it('lists search_library, then every book and notebook tool', async () => {
+  it('lists search_library, then every book, notebook and reading-room tool', async () => {
     const client = await connect(libraryMcpHandler(ENV));
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual([
       'search_library',
       ...BOOK_TOOL_DEFINITIONS.map((t) => t.name),
       ...NOTEBOOK_TOOL_DEFINITIONS.map((t) => t.name),
+      ...READING_TOOL_DEFINITIONS.map((t) => t.name),
     ]);
   });
 
@@ -150,6 +154,16 @@ describe('library MCP', () => {
       'notebooks-secret',
     );
     expect(notebook?.headers.get(LOGIN_HEADER)).toBe(LOGIN);
+  });
+
+  it('forwards a reading-room tool to the rack, with the login', async () => {
+    const apps = fakeApps();
+    const client = await connect(libraryMcpHandler(ENV, { fetch: apps.fetch }));
+    await client.callTool({ name: 'list_topics', arguments: {} });
+    const [rack] = apps.requests;
+    expect(rack?.url).toBe('http://rack.example.test/rack/mcp');
+    expect(rack?.headers.get('x-rack-gateway')).toBe('rack-secret');
+    expect(rack?.headers.get(LOGIN_HEADER)).toBe(LOGIN);
   });
 
   it('keeps an unconfigured collection listed and says why a call cannot run', async () => {
