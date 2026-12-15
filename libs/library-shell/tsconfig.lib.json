@@ -23,6 +23,9 @@
       "path": "../rainforest-react/tsconfig.lib.json"
     },
     {
+      "path": "../page-agent/tsconfig.lib.json"
+    },
+    {
       "path": "../library-contract/tsconfig.lib.json"
     },
     {

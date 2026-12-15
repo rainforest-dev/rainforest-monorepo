@@ -83,6 +83,12 @@
     },
     {
       "path": "./apps/personal-website-e2e"
+    },
+    {
+      "path": "./libs/page-agent"
+    },
+    {
+      "path": "./libs/reading-tools"
     }
   ],
   "compilerOptions": {

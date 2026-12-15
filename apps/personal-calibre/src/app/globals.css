@@ -2,6 +2,7 @@
 @import '@rainforest-dev/rainforest-react/tailwind.css';
 @import '@rainforest-dev/library-shell/tailwind.css';
 @import '@rainforest-dev/library-shell/view-transitions.css';
+@import '@rainforest-dev/page-agent/tailwind.css';
 
 /* Colour tokens, radius and light/dark switching come from the shared seed-driven
    theme, so this app re-themes with every other app in the workspace. */

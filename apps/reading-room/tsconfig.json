@@ -19,16 +19,25 @@
       "path": "../../libs/search"
     },
     {
+      "path": "../../libs/reading-tools"
+    },
+    {
       "path": "../../libs/rainforest-ui"
     },
     {
       "path": "../../libs/rainforest-react"
     },
     {
-      "path": "../../libs/library-contract"
+      "path": "../../libs/page-agent"
+    },
+    {
+      "path": "../../libs/mcp-kit"
     },
     {
       "path": "../../libs/library-shell"
+    },
+    {
+      "path": "../../libs/library-contract"
     }
   ]
 }

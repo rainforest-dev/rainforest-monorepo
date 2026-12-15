@@ -110,6 +110,11 @@ interface Props {
   className?: string;
   /** The merged search, the hall's `/api/search` unless a test points elsewhere. */
   endpoint?: string;
+  /**
+   * Hands the words to the library assistant instead: offered above the hits, and on ⌘ or Ctrl
+   * with Enter. Without it the box only searches.
+   */
+  onAsk?: (text: string) => void;
 }
 
 /** ⌘K or Ctrl+K, from anywhere on the page. */
@@ -128,6 +133,7 @@ const isFocusShortcut = (event: globalThis.KeyboardEvent) =>
 export function ShellSearch({
   className,
   endpoint = LIBRARY_SEARCH_ENDPOINT,
+  onAsk,
 }: Props) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -170,6 +176,11 @@ export function ShellSearch({
   }, []);
 
   const optionId = (i: number) => `${listId}-${i}`;
+  const ask = () => {
+    onAsk?.(q.trim());
+    setOpen(false);
+    setQ('');
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // Keys that pick an IME candidate belong to the IME. Safari reports the Enter that ends a
     // composition with isComposing false, but keyCode 229.
@@ -177,6 +188,16 @@ export function ShellSearch({
     if (event.key === 'Escape') {
       if (shown) setOpen(false);
       else setQ('');
+      return;
+    }
+    if (
+      onAsk &&
+      event.key === 'Enter' &&
+      (event.metaKey || event.ctrlKey) &&
+      q.trim()
+    ) {
+      event.preventDefault();
+      ask();
       return;
     }
     if (!results.length) return;
@@ -267,6 +288,23 @@ export function ShellSearch({
                 {t('search.literal')}
               </button>
             </p>
+          )}
+          {onAsk && (
+            <button
+              type="button"
+              data-search-ask
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={ask}
+              className="hover:bg-accent flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm"
+            >
+              <Sparkles className="text-primary size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">
+                {t('search.ask', { q: q.trim() })}
+              </span>
+              <kbd className="text-muted-foreground shrink-0 font-sans text-xs">
+                {t('search.askHint')}
+              </kbd>
+            </button>
           )}
           <ul id={listId} role="listbox" aria-label={t('search.results')}>
             {results.map((hit, i) => {

@@ -14,6 +14,8 @@ export const zh = {
     moreLabel: '在單一館藏裡搜尋',
     read: '解讀為：{{terms}}',
     literal: '照原文搜尋',
+    ask: '問助理：「{{q}}」',
+    askHint: '⌘/Ctrl + Enter',
   },
   locale: {
     label: '語言',

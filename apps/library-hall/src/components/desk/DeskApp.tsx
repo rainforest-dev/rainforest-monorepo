@@ -6,6 +6,16 @@ import {
   useLibraryLocale,
   useLibraryT,
 } from '@rainforest-dev/library-shell';
+import {
+  PageAgentView,
+  useLatestView,
+  usePageAgentChat,
+  usePageWebMcp,
+  VIEW_EDIT_LABELS,
+  WEBMCP_BANNER_LABELS,
+  WebMcpBanner,
+} from '@rainforest-dev/page-agent/react';
+import { Button } from '@ui-sdk/react/button';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -18,6 +28,7 @@ import {
 } from '@/lib';
 import { HALL_NAMESPACE } from '@/locales';
 
+import { agent } from './agent';
 import { DeskChat } from './DeskChat';
 import { Workbench } from './Workbench';
 
@@ -32,6 +43,13 @@ export function DeskApp() {
   const [payload, setPayload] = useState<HallItemsPayload | null>(null);
   const [failed, setFailed] = useState(false);
   const [state, setState] = useState<DeskState>(DESK_INITIAL);
+  const chat = usePageAgentChat({ api: '/api/agent', agent });
+  // A browser's own agent can draw here too, over WebMCP, with no model on the server.
+  const page = usePageWebMcp({
+    toolsApi: '/api/agent/tools',
+    bridge: agent,
+  });
+  const { view, fromPage } = useLatestView(chat.view, page.view);
 
   useEffect(() => {
     const cached = readItemsCache();
@@ -59,8 +77,10 @@ export function DeskApp() {
 
   return (
     <>
+      <WebMcpBanner page={page} labels={WEBMCP_BANNER_LABELS[locale]} />
       <LibraryBar
         current="hall"
+        assistant={false}
         sections={
           <SectionNav
             label={t('desk.sections')}
@@ -75,22 +95,59 @@ export function DeskApp() {
       <main className="mx-auto w-full max-w-[96rem] px-4 py-6 lg:px-6">
         <h1 className="sr-only">{t('desk.title')}</h1>
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          {failed && !dataset ? (
-            <p role="alert" className="text-destructive text-sm">
-              {t('desk.failed')}
-            </p>
-          ) : !dataset ? (
-            <p role="status" className="text-muted-foreground text-sm">
-              {t('desk.loading')}
-            </p>
-          ) : (
-            <Workbench
-              dataset={dataset}
-              state={state}
-              onChange={(patch) => setState((prev) => ({ ...prev, ...patch }))}
-            />
-          )}
-          <DeskChat />
+          <div className="flex min-w-0 flex-col gap-6">
+            {view && (
+              <section
+                aria-label={view.title}
+                data-generated-view
+                className="border-primary/40 bg-card text-card-foreground flex flex-col gap-4 rounded-xl border p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-muted-foreground text-xs">
+                      {t(
+                        fromPage
+                          ? 'desk.generated.byBrowserAgent'
+                          : 'desk.generated.label',
+                      )}
+                    </p>
+                    <h2 className="text-lg font-semibold">{view.title}</h2>
+                  </div>
+                  <Button
+                    className="border-input hover:bg-accent focus-visible:outline-ring h-8 shrink-0 rounded-md border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+                    onClick={() =>
+                      fromPage ? page.closeView() : chat.closeView()
+                    }
+                  >
+                    {t('desk.generated.close')}
+                  </Button>
+                </div>
+                <PageAgentView
+                  view={view}
+                  edit={fromPage ? undefined : chat.edit}
+                  labels={VIEW_EDIT_LABELS[locale]}
+                />
+              </section>
+            )}
+            {failed && !dataset ? (
+              <p role="alert" className="text-destructive text-sm">
+                {t('desk.failed')}
+              </p>
+            ) : !dataset ? (
+              <p role="status" className="text-muted-foreground text-sm">
+                {t('desk.loading')}
+              </p>
+            ) : (
+              <Workbench
+                dataset={dataset}
+                state={state}
+                onChange={(patch) =>
+                  setState((prev) => ({ ...prev, ...patch }))
+                }
+              />
+            )}
+          </div>
+          <DeskChat chat={chat} />
         </div>
       </main>
     </>

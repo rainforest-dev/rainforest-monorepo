@@ -2,6 +2,7 @@
 @import '@rainforest-dev/rainforest-react/tailwind.css';
 @import '@rainforest-dev/library-shell/tailwind.css';
 @import '@rainforest-dev/library-shell/view-transitions.css';
+@import '@rainforest-dev/page-agent/tailwind.css';
 @plugin "@rainforest-dev/rainforest-ui/tailwindcss/shadcn";
 
 @theme {

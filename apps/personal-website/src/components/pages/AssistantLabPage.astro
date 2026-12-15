@@ -1,0 +1,63 @@
+---
+// The assistant lab: the profile's records behind four ui-sdk controls, and an assistant that
+// reads and works them, reads the profile tools, and makes views from ui-sdk parts. The
+// records are read at build time; only /api/agent runs per request.
+import Layout from '@layouts/index.astro';
+import {
+  getEducation,
+  getProjects,
+  getWorkExperience,
+} from '@rainforest-dev/personal-data';
+import { hasCaseStudy } from '@rainforest-dev/personal-portfolio/content';
+
+import AgentLab from '@/components/lab/AgentLab';
+import { labItems } from '@/lab/agent/items';
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+
+const { lang } = Astro.props;
+const base = lang === 'zh' ? '/zh' : '';
+const [work, education, projects] = await Promise.all([
+  getWorkExperience({ lang }),
+  getEducation({ lang }),
+  getProjects({ lang }),
+]);
+const items = labItems(work, education, projects, (slug) =>
+  hasCaseStudy(slug) ? `${base}/portfolio/${slug}` : undefined,
+);
+const copy = {
+  en: {
+    title: 'Lab: assistant',
+    description:
+      'An assistant with tools and nothing else: it reads and works this page, reads the records, and makes views of them.',
+    eyebrow: 'Lab',
+    heading: 'Assistant',
+    lead: 'The same records as the rest of this site, behind four controls. The assistant has tools and no script: it can work these controls, read the records, or make you a view of them in whatever form it thinks fits.',
+  },
+  zh: {
+    title: '實驗室：助理',
+    description:
+      '只有工具、沒有劇本的助理：它能讀取並操作這一頁、讀取經歷資料，並把資料做成畫面。',
+    eyebrow: '實驗室',
+    heading: '助理',
+    lead: '跟網站其他地方一樣的資料，放在四個控制項後面。助理只有工具、沒有劇本：它可以操作這些控制項、讀取資料，或用它覺得合適的形式把資料做成畫面給你看。',
+  },
+}[lang];
+---
+
+<Layout title={copy.title} description={copy.description} shell>
+  <main class="mx-auto w-full max-w-[96rem] px-4 py-8 lg:px-6">
+    <header class="mb-6 flex max-w-3xl flex-col gap-2">
+      <p
+        class="text-muted-foreground font-sans text-xs uppercase tracking-wide"
+      >
+        {copy.eyebrow}
+      </p>
+      <h1 class="text-3xl font-semibold">{copy.heading}</h1>
+      <p class="text-muted-foreground">{copy.lead}</p>
+    </header>
+    <AgentLab items={items} lang={lang} client:load />
+  </main>
+</Layout>

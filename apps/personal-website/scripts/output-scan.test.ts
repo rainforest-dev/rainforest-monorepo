@@ -48,6 +48,45 @@ describe('scanOutput', () => {
     expect(scanOutput(dir).map((hit) => hit.pattern)).toEqual([pattern]);
   });
 
+  it("sets aside the AI SDK transport's default route, and only that", () => {
+    const minified =
+      'class ks{constructor({api:e="/api/chat",credentials:t}){}}';
+    const source = 'constructor({ api = "/api/chat", credentials }) {}';
+    expect(
+      scanOutput(makeFixture({ 'a.js': minified, 'b.js': source })),
+    ).toEqual([]);
+    rmSync(fixture!, { recursive: true, force: true });
+    expect(
+      scanOutput(
+        makeFixture({ 'a.js': `${minified};fetch(u+"/api/chat")` }),
+      ).map((hit) => hit.pattern),
+    ).toEqual(['ollama chat route']);
+  });
+
+  it("sets aside three.js's dotted hex byte table, but not an address beside it", () => {
+    const table = Array.from({ length: 256 }, (_, i) =>
+      i.toString(16).padStart(2, '0'),
+    ).join('.');
+    expect(scanOutput(makeFixture({ 'a.js': `pn=\`${table}\`` }))).toEqual([]);
+    rmSync(fixture!, { recursive: true, force: true });
+    expect(
+      scanOutput(
+        makeFixture({ 'a.js': `pn=\`${table}\`;fetch("http://10.0.0.2")` }),
+      ).map((hit) => hit.pattern),
+    ).toEqual(['RFC 1918 10/8']);
+  });
+
+  it.each([
+    ['a config object', 'new T({api:"/api/chat"})'],
+    ['an assignment', 'api = "/api/chat"'],
+    ['a property assignment', 'o.api="/api/chat"'],
+  ])('still flags the chat route in %s', (_, text) => {
+    const dir = makeFixture({ 'a.js': text });
+    expect(scanOutput(dir).map((hit) => hit.pattern)).toEqual([
+      'ollama chat route',
+    ]);
+  });
+
   it('passes output that names only public hosts', () => {
     const dir = makeFixture({
       'index.html': '<a href="https://rainforest.tools/api/mcp">mcp</a>',

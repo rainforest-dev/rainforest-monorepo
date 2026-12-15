@@ -64,8 +64,11 @@
     "@astrojs/react": "^7.1.1",
     "@rainforest-dev/library-contract": "workspace:*",
     "@rainforest-dev/library-shell": "workspace:*",
+    "@rainforest-dev/mcp-kit": "workspace:*",
+    "@rainforest-dev/page-agent": "workspace:*",
     "@rainforest-dev/rainforest-react": "workspace:*",
     "@rainforest-dev/rainforest-ui": "workspace:*",
+    "@rainforest-dev/reading-tools": "workspace:*",
     "@rainforest-dev/search": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "astro": "^7.4.14",
@@ -85,6 +88,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/node": "catalog:",

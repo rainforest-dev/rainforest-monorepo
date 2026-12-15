@@ -42,6 +42,9 @@
   ],
   "references": [
     {
+      "path": "../../libs/reading-tools"
+    },
+    {
       "path": "../../libs/search"
     },
     {
@@ -49,6 +52,9 @@
     },
     {
       "path": "../../libs/rainforest-react"
+    },
+    {
+      "path": "../../libs/page-agent"
     },
     {
       "path": "../../libs/notebook-tools"

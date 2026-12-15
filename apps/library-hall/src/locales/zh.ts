@@ -138,6 +138,11 @@ export const zh = {
     empty: '沒有符合這些條件的館藏。',
     more_one: '還有 {{count}} 項沒列出，縮小搜尋範圍就看得到。',
     more_other: '還有 {{count}} 項沒列出，縮小搜尋範圍就看得到。',
+    generated: {
+      label: '助理為你產生的畫面',
+      byBrowserAgent: '瀏覽器的 agent 透過 WebMCP 產生的畫面',
+      close: '關閉產生的畫面',
+    },
     chat: {
       title: '助理',
       intro: '可以問問題、問圖書館裡有什麼，或請它調整這一頁。',
@@ -146,9 +151,16 @@ export const zh = {
       stop: '停止',
       off: '這台伺服器沒有設定模型，所以助理沒有開。控制項還是可以自己操作。',
       error: '助理沒辦法回答，請再試一次。',
+      tooLong: '這段對話太長，沒辦法再繼續。',
+      newChat: '開始新的對話',
       you: '你',
       assistant: '助理',
       working: '處理中…',
+      draft: '等候時可以先寫下一個問題',
+      about: '關於',
+      unpick: '不指定',
+      retry: '再試一次',
+      showView: '看畫面 →',
       answeredBy: '由 {{model}} 回答',
       tools: {
         snapshot: '讀了這一頁',
@@ -156,6 +168,9 @@ export const zh = {
         act: '調整了頁面',
         actFailed: '沒能調整頁面',
         search_library: '搜尋了圖書館',
+        render: '做了一個畫面',
+        render_patch: '改了畫面的一塊',
+        ui_sdk_docs: '查了元件文件',
         failed: '工具執行失敗',
       },
       suggestions: [

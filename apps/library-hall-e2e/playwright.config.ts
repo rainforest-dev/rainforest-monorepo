@@ -49,9 +49,9 @@ export default defineConfig({
           LIBRARY_RACK_URL: `${COLLECTIONS_ORIGIN}/rack`,
           LIBRARY_TOPIC_MAP: topicMap,
           LIBRARY_WEATHER_URL: `${COLLECTIONS_ORIGIN}/weather`,
-          // The desk assistant's chain: a model that is always down, then the scripted stand-in.
-          DESK_AGENT_MODELS: `local/${MODEL_DOWN},local/${MODEL_STAND_IN}`,
-          DESK_AGENT_LOCAL_URL: `${COLLECTIONS_ORIGIN}${MODEL_PATH}`,
+          // The library assistant's chain: a model that is always down, then the scripted stand-in.
+          LIBRARY_AGENT_MODELS: `local/${MODEL_DOWN},local/${MODEL_STAND_IN}`,
+          LIBRARY_AGENT_LOCAL_URL: `${COLLECTIONS_ORIGIN}${MODEL_PATH}`,
         },
       },
   projects: [

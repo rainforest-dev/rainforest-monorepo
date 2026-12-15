@@ -1,0 +1,17 @@
+---
+import MemoriesAssistant from '@/components/assistant/MemoriesAssistant.tsx';
+import Layout from '@/layouts/Layout.astro';
+---
+
+<Layout title="助理" wide>
+  <h1 class="sr-only">助理</h1>
+  <a
+    href="/"
+    class="text-muted-foreground hover:text-foreground mb-4 inline-block text-sm"
+  >
+    ← 回到年份
+  </a>
+  <div style="--library-top: 0rem">
+    <MemoriesAssistant client:only="react" />
+  </div>
+</Layout>

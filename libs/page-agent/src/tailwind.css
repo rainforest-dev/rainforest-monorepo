@@ -1,0 +1,465 @@
+/* Import from an app's Tailwind entry: @import '@rainforest-dev/page-agent/tailwind.css';
+   It lets Tailwind see the lib's own classes, and gives the ui-sdk parts an agent renders a plain
+   look in the page's theme. ui-sdk parts ship unstyled; a view's own `style` props win over
+   these, since they are inline. */
+@source './';
+
+@layer components {
+  /* The assistant's replies, written in Markdown. */
+  [data-markdown] {
+    & > :where(* + *) {
+      margin-top: 0.5rem;
+    }
+    & :where(strong) {
+      font-weight: 600;
+    }
+    & :where(ul) {
+      list-style: disc;
+      padding-inline-start: 1.25rem;
+    }
+    & :where(ol) {
+      list-style: decimal;
+      padding-inline-start: 1.25rem;
+    }
+    & :where(code) {
+      background: var(--muted);
+      border-radius: 0.25rem;
+      padding: 0 0.25rem;
+      font-size: 0.8125rem;
+    }
+    & :where(a) {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    & :where(table) {
+      border-collapse: collapse;
+    }
+    & :where(th, td) {
+      border-bottom: 1px solid var(--border);
+      padding: 0.25rem 0.5rem;
+      text-align: start;
+    }
+  }
+}
+
+@layer components {
+  [data-page-agent-view] {
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    & :where(h1, h2, h3, h4) {
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    & :where(h1) {
+      font-size: 1.25rem;
+    }
+    & :where(h2) {
+      font-size: 1.125rem;
+    }
+    & :where(a) {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    & :where(table) {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    & :where(th, td) {
+      border-bottom: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: start;
+      vertical-align: top;
+    }
+    &
+      :where(
+        button,
+        [data-slot='tabs-tab'],
+        [data-slot='toggle'],
+        [data-slot='accordion-trigger'],
+        [data-slot='collapsible-trigger']
+      ) {
+      border-radius: calc(var(--radius) - 2px);
+      padding: 0.25rem 0.625rem;
+      font: inherit;
+      cursor: default;
+    }
+    & :where(:focus-visible) {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    & :where([data-slot='tabs-list'], [data-slot='toggle-group']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.25rem;
+    }
+    &
+      :where(
+        [data-slot='tabs-tab'][data-selected],
+        [data-slot='toggle'][data-pressed]
+      ) {
+      background: var(--muted);
+      font-weight: 600;
+    }
+    & :where([data-slot='tabs-panel']) {
+      padding-top: 0.75rem;
+    }
+    & :where([data-slot='accordion-item']) {
+      border-bottom: 1px solid var(--border);
+    }
+    &
+      :where(
+        [data-slot='accordion-trigger'],
+        [data-slot='collapsible-trigger']
+      ) {
+      width: 100%;
+      text-align: start;
+      font-weight: 500;
+    }
+    &
+      :where(
+        [data-slot='progress-track'],
+        [data-slot='meter-track'],
+        [data-slot='slider-track']
+      ) {
+      display: block;
+      height: 0.5rem;
+      border-radius: 999px;
+      background: var(--muted);
+      overflow: hidden;
+    }
+    &
+      :where(
+        [data-slot='progress-indicator'],
+        [data-slot='meter-indicator'],
+        [data-slot='slider-indicator']
+      ) {
+      display: block;
+      height: 100%;
+      background: var(--chart-1);
+    }
+    & :where([data-slot='slider-thumb']) {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+    & :where([data-slot='switch']) {
+      display: inline-flex;
+      width: 2.25rem;
+      height: 1.25rem;
+      border-radius: 999px;
+      background: var(--input);
+      padding: 2px;
+    }
+    & :where([data-slot='switch'][data-checked]) {
+      background: var(--primary);
+    }
+    & :where([data-slot='switch-thumb']) {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 999px;
+      background: var(--background);
+    }
+    & :where([data-slot='switch'][data-checked] [data-slot='switch-thumb']) {
+      translate: 1rem 0;
+    }
+    & :where([data-slot='timeline']) {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    & :where([data-slot='timeline-item']) {
+      border-inline-start: 2px solid var(--border);
+      padding-inline-start: 0.75rem;
+    }
+    & :where([data-slot='timeline-time'], [data-slot='timeline-description']) {
+      color: var(--muted-foreground);
+      font-size: 0.75rem;
+    }
+    & :where([data-slot='timeline-title']) {
+      font-weight: 600;
+    }
+    & :where([data-slot='separator']) {
+      border-top: 1px solid var(--border);
+    }
+    & :where(input, textarea, select, [data-slot='select-trigger']) {
+      border: 1px solid var(--input);
+      border-radius: calc(var(--radius) - 2px);
+      background: var(--background);
+      padding: 0.25rem 0.5rem;
+      font: inherit;
+    }
+  }
+}
+
+/* The agent at work. A view being written is drawn as it arrives, outlined in its making and
+   filled in when done, inside a turning border; a refused one shakes while the model fixes it.
+   On the page, a cursor goes where the agent works and a line sweeps as it reads. Every mark
+   answers a real tool call, and none moves for a reader who asks for less motion. */
+@property --page-agent-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/*
+ * The motion layer of generated views. Every motion keys on the generation state
+ * (data-generation, data-phase) or a node's mark (data-view-mark, data-view-moved), set by
+ * PageAgentView; useRelayout moves nodes to their new place. Under prefers-reduced-motion
+ * nothing below moves.
+ */
+@layer components {
+  [data-page-agent-view] {
+    position: relative;
+  }
+  [data-page-agent-view]:not([data-phase='done']) {
+    min-height: 4rem;
+  }
+  [data-page-agent-view][data-phase='drawing']
+    :where(
+      div,
+      section,
+      article,
+      header,
+      footer,
+      ul,
+      ol,
+      li,
+      table,
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      [data-slot]
+    ):not(svg *) {
+    outline: 1px dashed color-mix(in oklab, var(--primary) 50%, transparent);
+    outline-offset: 2px;
+  }
+  [data-page-agent-view] :where(:not(svg *)) {
+    transition:
+      opacity 0.35s ease-out,
+      translate 0.35s ease-out;
+  }
+  [data-page-agent-view][data-phase='drawing'] > * {
+    opacity: 0.75;
+  }
+  [data-view-sketch] {
+    display: block;
+    min-height: 1.5rem;
+    border: 1px dashed color-mix(in oklab, var(--primary) 55%, transparent);
+    border-radius: calc(var(--radius) - 2px);
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--primary) 18%, transparent),
+        transparent
+      )
+      0 0 / 200% 100%;
+  }
+  [data-page-agent-view]:not([data-phase='done'])::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: calc(var(--radius) + 4px);
+    padding: 2px;
+    background: conic-gradient(
+      from var(--page-agent-turn),
+      var(--primary),
+      var(--chart-2, var(--accent)),
+      var(--chart-4, var(--primary)),
+      var(--primary)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  [data-page-agent-view][data-phase='refused']::before {
+    background: var(--destructive);
+  }
+
+  /* Relayout: a node gliding to its new place rides above its neighbours. */
+  [data-view-moved] {
+    position: relative;
+    z-index: 1;
+  }
+  /* Failure and recovery: the last good view stands, set back a little, until a retry. */
+  [data-page-agent-view][data-generation='failed'] {
+    opacity: 0.85;
+  }
+
+  /* Changing one part: the part picked, the one being rewritten, and a proposed change. */
+  [data-picking] [data-view-node] {
+    cursor: crosshair;
+  }
+  [data-picking] [data-view-node]:hover {
+    outline: 2px dashed var(--primary);
+    outline-offset: 3px;
+  }
+  [data-view-mark] {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: calc(var(--radius) - 2px);
+  }
+  [data-view-mark='rewriting'] {
+    outline-style: dashed;
+    opacity: 0.6;
+  }
+  [data-view-mark='proposal'] {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--primary) 12%, transparent);
+  }
+
+  [data-agent-presence] {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  [data-agent-cursor] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    opacity: 0;
+    transition:
+      translate 0.42s cubic-bezier(0.3, 0.7, 0.2, 1),
+      opacity 0.3s;
+    & svg {
+      fill: var(--primary);
+      stroke: var(--background);
+      stroke-width: 1;
+      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.3));
+    }
+    & span {
+      margin: 12px 0 0 -4px;
+      border-radius: 4px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      padding: 0 5px;
+      font:
+        600 10px/16px system-ui,
+        sans-serif;
+    }
+  }
+  [data-agent-cursor][data-shown] {
+    opacity: 1;
+  }
+  [data-agent-ripple] {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  [data-agent-scan] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background: var(--primary);
+    box-shadow: 0 0 14px 4px
+      color-mix(in oklab, var(--primary) 45%, transparent);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    [data-page-agent-view] :where(:not(svg *)) {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  [data-view-sketch] {
+    animation: page-agent-sweep 1.2s linear infinite;
+  }
+  [data-page-agent-view][data-phase='drawing']::before {
+    animation: page-agent-turn 2.4s linear infinite;
+  }
+  [data-page-agent-view][data-phase='refused'] {
+    animation: page-agent-shake 0.35s 2;
+  }
+  [data-agent-ripple] {
+    animation: page-agent-ripple 0.55s ease-out;
+  }
+  [data-agent-scan] {
+    animation: page-agent-scan 0.9s ease-in-out;
+  }
+  [data-view-mark='rewriting'] {
+    animation: page-agent-breathe 1.4s ease-in-out infinite;
+  }
+  /* A proposed change comes in as a band of light passing over it, left to right. */
+  [data-view-mark='proposal'] {
+    animation: page-agent-reveal 0.9s ease-out backwards;
+  }
+}
+
+@keyframes page-agent-turn {
+  to {
+    --page-agent-turn: 360deg;
+  }
+}
+@keyframes page-agent-sweep {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes page-agent-shake {
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+@keyframes page-agent-ripple {
+  from {
+    scale: 0.3;
+    opacity: 1;
+  }
+  to {
+    scale: 1.6;
+    opacity: 0;
+  }
+}
+@keyframes page-agent-scan {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@keyframes page-agent-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* The mask lives only in the keyframes: once the band has passed, the outline shows whole. */
+@keyframes page-agent-reveal {
+  from {
+    mask-image: linear-gradient(90deg, #000 45%, #0004 50%, transparent 55%);
+    mask-size: 300% 100%;
+    mask-position: 100% 0;
+  }
+  to {
+    mask-image: linear-gradient(90deg, #000 45%, #0004 50%, transparent 55%);
+    mask-size: 300% 100%;
+    mask-position: 0 0;
+  }
+}

@@ -16,6 +16,8 @@ export const en: Translation<typeof zh> = {
     moreLabel: 'Search one collection',
     read: 'Read as {{terms}}',
     literal: 'Search the words as typed',
+    ask: 'Ask the assistant: “{{q}}”',
+    askHint: '⌘/Ctrl + Enter',
   },
   locale: {
     label: 'Language',
