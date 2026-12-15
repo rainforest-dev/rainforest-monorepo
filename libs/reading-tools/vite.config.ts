@@ -34,7 +34,7 @@ export default defineConfig({
     },
     ssr: true,
     rolldownOptions: {
-      external: (id) =>
+      external: (id: string) =>
         externals.some((dep) => id === dep || id.startsWith(`${dep}/`)),
     },
   },
