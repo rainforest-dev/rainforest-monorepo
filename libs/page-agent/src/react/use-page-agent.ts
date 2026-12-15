@@ -10,8 +10,9 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { NOT_VIEW_DATA } from '../view/spec';
+import { sweepPage } from './presence';
 import { trimPageReads } from './trim';
-import type { PageView, ToolResult } from './view';
+import { loadParts, type PageView, type ToolResult } from './view';
 
 export type PageAgentMessage = UIMessage<{ model?: string }>;
 export type PageBridge = ReturnType<typeof createAgent>;
@@ -43,28 +44,53 @@ export function resendAfterPageTools({
     );
 }
 
-/** The latest thing the agent rendered, with every tool result of the conversation before it. */
-export function latestView(messages: readonly UIMessage[]): PageView | null {
+/**
+ * The latest thing the agent rendered, with every tool result of the conversation before it.
+ * A render the model is still writing comes back as it stands, `phase: 'drawing'`, so the page
+ * can draw it as it arrives. One the server sent back to fix comes back `phase: 'refused'` while
+ * the reply goes on (`busy`), since the model is fixing it; after that the last good one stands.
+ */
+export function latestView(
+  messages: readonly UIMessage[],
+  busy = false,
+): PageView | null {
   const results: ToolResult[] = [];
-  let view: PageView | null = null;
+  let done: PageView | null = null;
+  let pending: PageView | null = null;
   for (const message of messages)
     for (const part of message.parts) {
       if (!isToolUIPart(part)) continue;
       const tool = getToolName(part);
       if (tool === RENDER_TOOL) {
-        if (part.state !== 'output-available') continue;
-        const input = part.input as { title?: unknown; root?: unknown };
-        if (input?.root === undefined) continue;
-        view = {
+        const input = part.input as
+          { title?: unknown; root?: unknown } | undefined;
+        const root = input?.root;
+        const phase =
+          part.state === 'output-available'
+            ? 'done'
+            : part.state === 'output-error'
+              ? 'refused'
+              : part.state === 'input-streaming' ||
+                  part.state === 'input-available'
+                ? 'drawing'
+                : null;
+        if (!phase || root === null || typeof root !== 'object') continue;
+        const view: PageView = {
           id: part.toolCallId,
-          title: typeof input.title === 'string' ? input.title : '',
-          root: input.root as PageView['root'],
+          title: typeof input?.title === 'string' ? input.title : '',
+          root: root as PageView['root'],
           toolResults: [...results],
+          phase,
         };
+        if (phase === 'done') {
+          done = view;
+          pending = null;
+        } else pending = view;
       } else if (part.state === 'output-available' && !NOT_VIEW_DATA.has(tool))
         results.push({ tool, input: part.input, output: part.output });
     }
-  return view;
+  if (pending && (pending.phase === 'drawing' || busy)) return pending;
+  return done;
 }
 
 export interface PageAgentChatOptions {
@@ -139,6 +165,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       if (toolCall.dynamic) return;
       if (!PAGE_TOOLS.includes(toolCall.toolName)) return;
       const tool = toolCall.toolName as PageTool;
+      // Reading the page shows as a sweep; working it shows the cursor (the bridge's `allow`).
+      if (tool !== 'act') sweepPage();
       try {
         const output =
           tool === 'act'
@@ -158,9 +186,9 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     },
   });
 
-  const latest = useMemo(() => latestView(messages), [messages]);
-  const view = latest && latest.id !== closed ? latest : null;
   const busy = status === 'submitted' || status === 'streaming';
+  const latest = useMemo(() => latestView(messages, busy), [messages, busy]);
+  const view = latest && latest.id !== closed ? latest : null;
   const off = models !== null && models.length === 0;
   const ready = models !== null && !off && !busy && !tooLong;
 
@@ -185,6 +213,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       const trimmed = text.trim();
       if (!trimmed || !ready) return false;
       turn.current = new AbortController();
+      // The reply may draw a view: have its parts ready by the time it starts.
+      void loadParts();
       void sendMessage({ text: trimmed });
       return true;
     },

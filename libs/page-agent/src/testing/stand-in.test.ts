@@ -54,4 +54,38 @@ describe('stand-in model', () => {
     expect(body).toContain('"finish_reason":"tool_calls"');
     expect(body.trim().endsWith('data: [DONE]')).toBe(true);
   });
+
+  it('writes a call a few characters at a time when asked, as a model does', async () => {
+    const model = await startStandInModel(() => ({
+      tool: 'render',
+      input: { title: 'A long enough title to split', root: { type: 'p' } },
+      streamMs: 1,
+    }));
+    close = model.close;
+    const response = await fetch(`${model.url}/chat/completions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        model: 'stand-in',
+        messages: [{ role: 'user', content: 'hi' }],
+      }),
+    });
+    const pieces = (await response.text())
+      .split('\n\n')
+      .filter((line) => line.includes('tool_calls":['))
+      .map(
+        (line) =>
+          (
+            JSON.parse(line.slice('data: '.length)) as {
+              choices: {
+                delta: { tool_calls: { function: { arguments: string } }[] };
+              }[];
+            }
+          ).choices[0]?.delta.tool_calls[0]?.function.arguments,
+      );
+    expect(pieces.length).toBeGreaterThan(2);
+    expect(JSON.parse(pieces.join(''))).toEqual({
+      title: 'A long enough title to split',
+      root: { type: 'p' },
+    });
+  });
 });

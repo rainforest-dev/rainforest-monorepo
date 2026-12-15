@@ -52,6 +52,8 @@ test.describe('the desk', () => {
       '調整了頁面',
     );
     await expect(chat(page)).toContainText('已經只顯示筆記本，並切換成清單。');
+    // The agent's cursor went to the controls it worked.
+    await expect(page.locator('[data-agent-cursor]')).toBeAttached();
 
     await expect(page.getByRole('combobox', { name: '館別' })).toHaveText(
       '筆記本',
@@ -83,7 +85,11 @@ test.describe('the desk', () => {
   }) => {
     await ask(page, '給我一張館藏總覽');
     const view = page.locator('[data-generated-view]');
-    await expect(view.getByRole('heading', { name: '館藏總覽' })).toBeVisible();
+    await expect(
+      view
+        .locator('[data-page-agent-view]')
+        .getByRole('heading', { name: '館藏總覽' }),
+    ).toBeVisible();
     await expect(view.getByRole('cell', { name: '筆記本' })).toBeVisible();
     await expect(view.getByText('8', { exact: true })).toBeVisible();
     await expect(view.getByRole('tab', { name: '館別' })).toHaveAttribute(
@@ -102,12 +108,35 @@ test.describe('the desk', () => {
     await expect(view).toHaveCount(0);
   });
 
+  test('the assistant draws a view as it writes it, outlined, then fills it in', async ({
+    page,
+  }) => {
+    await ask(page, '幫我做一份早報');
+    const drawn = page.locator('[data-generated-view] [data-page-agent-view]');
+    // The heading is on the page while the model is still writing the list below it.
+    await expect(drawn).toHaveAttribute('data-phase', 'drawing');
+    await expect(
+      drawn.getByRole('heading', { name: '今日早報' }),
+    ).toBeVisible();
+    await expect(drawn).toHaveAttribute('data-phase', 'done');
+    await expect(drawn.getByRole('listitem')).toHaveText([
+      'Copper Tides',
+      '冬季筆記',
+      '海的地圖',
+    ]);
+    await expect(chat(page)).toContainText('早報做好了。');
+  });
+
   test('the assistant draws a 3D scene with three.js parts', async ({
     page,
   }) => {
     await ask(page, '用立體的方式給我看');
     const view = page.locator('[data-generated-view]');
-    await expect(view.getByRole('heading', { name: '立體館藏' })).toBeVisible();
+    await expect(
+      view
+        .locator('[data-page-agent-view]')
+        .getByRole('heading', { name: '立體館藏' }),
+    ).toBeVisible();
     await expect(view.locator('[data-page-agent-scene] canvas')).toBeVisible();
     await expect(chat(page).locator('[data-tool="render"]')).toHaveText([
       '做了一個畫面',

@@ -21,7 +21,13 @@ interface SnapshotEntry {
 }
 
 type Reply =
-  { text: string } | { tool: string; input: Record<string, unknown> };
+  | { text: string }
+  | {
+      tool: string;
+      input: Record<string, unknown>;
+      /** Writes the input a few characters at a time, this many ms apart, as a model does. */
+      streamMs?: number;
+    };
 
 const textOf = (content: unknown): string =>
   typeof content === 'string'
@@ -96,6 +102,40 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
         },
       };
     return { text: '我把館藏疊成兩根會轉的柱子。' };
+  }
+
+  if (/早報|morning paper/i.test(request)) {
+    // Written slowly, a few characters at a time, so the page is seen drawing it as it arrives.
+    if (answers.length === 0)
+      return {
+        tool: 'render',
+        streamMs: 40,
+        input: {
+          title: '今日早報',
+          root: {
+            type: 'article',
+            id: 'paper',
+            children: [
+              { type: 'h2', id: 'head', children: ['今日早報'] },
+              {
+                type: 'p',
+                id: 'lede',
+                children: ['館裡今天有三本書、兩本筆記本等你翻開。'],
+              },
+              {
+                type: 'ul',
+                id: 'items',
+                children: [
+                  { type: 'li', children: ['Copper Tides'] },
+                  { type: 'li', children: ['冬季筆記'] },
+                  { type: 'li', children: ['海的地圖'] },
+                ],
+              },
+            ],
+          },
+        },
+      };
+    return { text: '早報做好了。' };
   }
 
   if (/總覽|overview/i.test(request)) {
@@ -235,26 +275,37 @@ export function handleModel(
       res.write(chunk({ role: 'assistant', content: reply.text }, null));
       res.write(chunk({}, 'stop'));
     } else {
-      res.write(
-        chunk(
-          {
-            role: 'assistant',
-            tool_calls: [
+      const args = JSON.stringify(reply.input);
+      const size = reply.streamMs === undefined ? args.length : 24;
+      const id = `call_${++calls}`;
+      const write = async () => {
+        for (let at = 0; at < args.length; at += size) {
+          if (at > 0 && reply.streamMs)
+            await new Promise((done) => setTimeout(done, reply.streamMs));
+          res.write(
+            chunk(
               {
-                index: 0,
-                id: `call_${++calls}`,
-                type: 'function',
-                function: {
-                  name: reply.tool,
-                  arguments: JSON.stringify(reply.input),
-                },
+                ...(at === 0 && { role: 'assistant' }),
+                tool_calls: [
+                  {
+                    index: 0,
+                    ...(at === 0 && { id, type: 'function' }),
+                    function: {
+                      ...(at === 0 && { name: reply.tool }),
+                      arguments: args.slice(at, at + size),
+                    },
+                  },
+                ],
               },
-            ],
-          },
-          null,
-        ),
-      );
-      res.write(chunk({}, 'tool_calls'));
+              null,
+            ),
+          );
+        }
+        res.write(chunk({}, 'tool_calls'));
+        res.end('data: [DONE]\n\n');
+      };
+      void write();
+      return;
     }
     res.end('data: [DONE]\n\n');
   });

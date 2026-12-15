@@ -19,7 +19,16 @@ export interface StandInMessage {
 }
 
 export type StandInTurn =
-  { text: string } | { tool: string; input: Record<string, unknown> };
+  | { text: string }
+  | {
+      tool: string;
+      input: Record<string, unknown>;
+      /**
+       * Writes the call's input a few characters at a time, this many milliseconds apart, as a
+       * model does, so a page can be seen drawing a render while it is written. Off: all at once.
+       */
+      streamMs?: number;
+    };
 
 export interface StandInConversation {
   /** The person's last message. */
@@ -61,7 +70,9 @@ export function readConversation(
   };
 }
 
-function reply(
+const STREAM_CHARS = 24;
+
+async function reply(
   res: ServerResponse,
   model: string,
   turn: StandInTurn,
@@ -80,25 +91,39 @@ function reply(
     res.write(chunk({ role: 'assistant', content: turn.text }, null));
     res.write(chunk({}, 'stop'));
   } else {
-    res.write(
-      chunk(
-        {
-          role: 'assistant',
-          tool_calls: [
-            {
-              index: 0,
-              id: `call_${id}`,
-              type: 'function',
-              function: {
-                name: turn.tool,
-                arguments: JSON.stringify(turn.input),
+    const args = JSON.stringify(turn.input);
+    const pieces =
+      turn.streamMs === undefined
+        ? [args]
+        : Array.from(
+            { length: Math.ceil(args.length / STREAM_CHARS) || 1 },
+            (_, i) => args.slice(i * STREAM_CHARS, (i + 1) * STREAM_CHARS),
+          );
+    for (const [i, piece] of pieces.entries()) {
+      if (i > 0 && turn.streamMs)
+        await new Promise((done) => setTimeout(done, turn.streamMs));
+      res.write(
+        chunk(
+          {
+            ...(i === 0 && { role: 'assistant' }),
+            tool_calls: [
+              {
+                index: 0,
+                ...(i === 0 && {
+                  id: `call_${id}`,
+                  type: 'function',
+                }),
+                function: {
+                  ...(i === 0 && { name: turn.tool }),
+                  arguments: piece,
+                },
               },
-            },
-          ],
-        },
-        null,
-      ),
-    );
+            ],
+          },
+          null,
+        ),
+      );
+    }
     res.write(chunk({}, 'tool_calls'));
   }
   res.end('data: [DONE]\n\n');
@@ -122,7 +147,12 @@ export async function startStandInModel(
         model: string;
         messages: StandInMessage[];
       };
-      reply(res, body.model, script(readConversation(body.messages)), ++calls);
+      void reply(
+        res,
+        body.model,
+        script(readConversation(body.messages)),
+        ++calls,
+      );
     });
   });
   await new Promise<void>((resolve) =>

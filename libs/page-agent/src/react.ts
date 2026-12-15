@@ -1,5 +1,6 @@
 export * from './react/chat';
 export * from './react/labels';
+export * from './react/presence';
 export * from './react/trim';
 export * from './react/use-page-agent';
 export * from './react/view';

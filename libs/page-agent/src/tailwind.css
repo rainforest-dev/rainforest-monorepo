@@ -195,3 +195,209 @@
     }
   }
 }
+
+/* The agent at work. A view being written is drawn as it arrives, outlined in its making and
+   filled in when done, inside a turning border; a refused one shakes while the model fixes it.
+   On the page, a cursor goes where the agent works and a line sweeps as it reads. Every mark
+   answers a real tool call, and none moves for a reader who asks for less motion. */
+@property --page-agent-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
+  [data-page-agent-view] {
+    position: relative;
+  }
+  [data-page-agent-view]:not([data-phase='done']) {
+    min-height: 4rem;
+  }
+  [data-page-agent-view][data-phase='drawing']
+    :where(
+      div,
+      section,
+      article,
+      header,
+      footer,
+      ul,
+      ol,
+      li,
+      table,
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      [data-slot]
+    ):not(svg *) {
+    outline: 1px dashed color-mix(in oklab, var(--primary) 50%, transparent);
+    outline-offset: 2px;
+  }
+  [data-page-agent-view] :where(:not(svg *)) {
+    transition:
+      opacity 0.35s ease-out,
+      translate 0.35s ease-out;
+  }
+  [data-page-agent-view][data-phase='drawing'] > * {
+    opacity: 0.75;
+  }
+  [data-view-sketch] {
+    display: block;
+    min-height: 1.5rem;
+    border: 1px dashed color-mix(in oklab, var(--primary) 55%, transparent);
+    border-radius: calc(var(--radius) - 2px);
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--primary) 18%, transparent),
+        transparent
+      )
+      0 0 / 200% 100%;
+  }
+  [data-page-agent-view]:not([data-phase='done'])::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: calc(var(--radius) + 4px);
+    padding: 2px;
+    background: conic-gradient(
+      from var(--page-agent-turn),
+      var(--primary),
+      var(--chart-2, var(--accent)),
+      var(--chart-4, var(--primary)),
+      var(--primary)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  [data-page-agent-view][data-phase='refused']::before {
+    background: var(--destructive);
+  }
+
+  [data-agent-presence] {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  [data-agent-cursor] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    opacity: 0;
+    transition:
+      translate 0.42s cubic-bezier(0.3, 0.7, 0.2, 1),
+      opacity 0.3s;
+    & svg {
+      fill: var(--primary);
+      stroke: var(--background);
+      stroke-width: 1;
+      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.3));
+    }
+    & span {
+      margin: 12px 0 0 -4px;
+      border-radius: 4px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      padding: 0 5px;
+      font:
+        600 10px/16px system-ui,
+        sans-serif;
+    }
+  }
+  [data-agent-cursor][data-shown] {
+    opacity: 1;
+  }
+  [data-agent-ripple] {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  [data-agent-scan] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background: var(--primary);
+    box-shadow: 0 0 14px 4px
+      color-mix(in oklab, var(--primary) 45%, transparent);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    [data-page-agent-view] :where(:not(svg *)) {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  [data-view-sketch] {
+    animation: page-agent-sweep 1.2s linear infinite;
+  }
+  [data-page-agent-view][data-phase='drawing']::before {
+    animation: page-agent-turn 2.4s linear infinite;
+  }
+  [data-page-agent-view][data-phase='refused'] {
+    animation: page-agent-shake 0.35s 2;
+  }
+  [data-agent-ripple] {
+    animation: page-agent-ripple 0.55s ease-out;
+  }
+  [data-agent-scan] {
+    animation: page-agent-scan 0.9s ease-in-out;
+  }
+}
+
+@keyframes page-agent-turn {
+  to {
+    --page-agent-turn: 360deg;
+  }
+}
+@keyframes page-agent-sweep {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes page-agent-shake {
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+@keyframes page-agent-ripple {
+  from {
+    scale: 0.3;
+    opacity: 1;
+  }
+  to {
+    scale: 1.6;
+    opacity: 0;
+  }
+}
+@keyframes page-agent-scan {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}

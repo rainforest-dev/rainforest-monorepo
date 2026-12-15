@@ -2,6 +2,7 @@
 
 import type { LibraryLocale } from '@rainforest-dev/library-contract';
 import {
+  createPageBridge,
   type PageAgentAppWords,
   PageAgentChat,
   pageAgentLabels,
@@ -11,7 +12,7 @@ import {
   usePageWebMcp,
   WORKSPACE_LABELS,
 } from '@rainforest-dev/page-agent/react';
-import { createAgent, registerTools } from '@ui-sdk/react/agent';
+import { registerTools } from '@ui-sdk/react/agent';
 import { XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -85,7 +86,7 @@ export default function LibraryAgentPanel({
   onOpen: () => void;
   onClose: () => void;
 }) {
-  const [agent] = useState(() => createAgent());
+  const [agent] = useState(() => createPageBridge());
   useEffect(
     () => registerTools(agent, { allow: (step) => !step.confirm }),
     [agent],

@@ -1,4 +1,4 @@
-import { createAgent, registerTools } from '@ui-sdk/react/agent';
+import { registerTools } from '@ui-sdk/react/agent';
 import { Button } from '@ui-sdk/react/button';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -9,6 +9,7 @@ import {
   type PageAgentLang,
   WORKSPACE_LABELS,
 } from './labels';
+import { createPageBridge } from './presence';
 import { usePageAgentChat } from './use-page-agent';
 import { PageAgentView } from './view';
 import { useLatestView, usePageWebMcp } from './webmcp';
@@ -34,7 +35,7 @@ export function PageAgentWorkspace({
   words: PageAgentAppWords;
   children?: ReactNode;
 }) {
-  const [agent] = useState(() => createAgent());
+  const [agent] = useState(() => createPageBridge());
   useEffect(
     () => registerTools(agent, { allow: (step) => !step.confirm }),
     [agent],

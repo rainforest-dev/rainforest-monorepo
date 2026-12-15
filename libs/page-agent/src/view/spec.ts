@@ -23,7 +23,13 @@ export type ViewNode =
   | { $data: string }
   | { $item: string }
   | { $index: true }
-  | { type: string; props?: Record<string, unknown>; children?: ViewNode[] };
+  | {
+      type: string;
+      /** Names the node, so a redraw keeps it, and its state, instead of making it again. */
+      id?: string;
+      props?: Record<string, unknown>;
+      children?: ViewNode[];
+    };
 
 export interface ViewSpec {
   title: string;
@@ -151,6 +157,10 @@ const BLOCKED_TAGS = new Set([
 ]);
 
 const BLOCKED_PROPS = new Set(['dangerouslySetInnerHTML', 'ref', 'key']);
+
+/** Whether a view may not create an element of this tag. */
+export const blockedTag = (type: string): boolean =>
+  BLOCKED_TAGS.has(type.toLowerCase());
 const URL_PROPS = new Set([
   'href',
   'src',
