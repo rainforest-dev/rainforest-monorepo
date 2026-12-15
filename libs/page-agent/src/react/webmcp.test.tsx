@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { createAgent } from '@ui-sdk/react/agent';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createPageBridge } from './presence';
 import { usePageWebMcp, type WebMcpTool } from './webmcp';
 
 /** A stand-in `document.modelContext` that keeps what the page registers. */
@@ -109,7 +109,7 @@ describe('usePageWebMcp', () => {
 
   it('shows each call as a footprint, and stop takes every tool back until resumed', async () => {
     const tools = standInContext();
-    const bridge = createAgent();
+    const bridge = createPageBridge();
     const { result } = renderHook(() => usePageWebMcp({ bridge }));
     expect([...tools.keys()].sort()).toEqual([
       'act',
