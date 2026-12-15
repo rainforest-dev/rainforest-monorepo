@@ -331,12 +331,12 @@ export async function readAgentRequest(
           (typeof part?.type === 'string' && part.type.startsWith('tool-')),
       );
       const picked = pickedNode(message);
-      return {
-        ...message,
-        parts: picked
-          ? [{ type: 'text', text: pickedNote(picked) }, ...parts]
-          : parts,
-      };
+      const page = pageOf(message);
+      const notes = [
+        ...(page ? [{ type: 'text', text: pageNote(page) }] : []),
+        ...(picked ? [{ type: 'text', text: pickedNote(picked) }] : []),
+      ];
+      return { ...message, parts: [...notes, ...parts] };
     }) as UIMessage[];
   if (turns.length === 0)
     return { ok: false, status: 400, error: 'messages is required' };
@@ -351,6 +351,27 @@ function pickedNode(message: Partial<UIMessage>): string | null {
     ? node
     : null;
 }
+
+/** The page the person wrote this message on, when the chat sent it along. */
+function pageOf(
+  message: Partial<UIMessage>,
+): { title: string; path: string } | null {
+  if (message.role !== 'user') return null;
+  const page = (message.metadata as { page?: unknown } | undefined)?.page as
+    { title?: unknown; path?: unknown } | undefined;
+  const { title, path } = page ?? {};
+  return typeof title === 'string' &&
+    title.length <= 200 &&
+    typeof path === 'string' &&
+    path.startsWith('/') &&
+    path.length <= 500
+    ? { title, path }
+    : null;
+}
+
+/** What the model reads of where the person was: a conversation can span several pages. */
+export const pageNote = ({ title, path }: { title: string; path: string }) =>
+  `(Written on the page ${JSON.stringify(title)} at ${JSON.stringify(path)}.)`;
 
 /** What the model reads of the person's pick: which part of the view the message is about. */
 export const pickedNote = (id: string): string =>

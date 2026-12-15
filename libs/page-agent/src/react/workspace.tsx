@@ -1,6 +1,5 @@
-import { registerTools } from '@ui-sdk/react/agent';
 import { Button } from '@ui-sdk/react/button';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { PageAgentChat } from './chat';
 import {
@@ -13,6 +12,7 @@ import { createPageBridge } from './presence';
 import { usePageAgentChat } from './use-page-agent';
 import { PageAgentView, VIEW_EDIT_LABELS } from './view';
 import { useLatestView, usePageWebMcp } from './webmcp';
+import { WEBMCP_BANNER_LABELS, WebMcpBanner } from './webmcp-banner';
 
 /**
  * A whole assistant page: what the agent made on the left, the chat on the right, and the
@@ -36,16 +36,13 @@ export function PageAgentWorkspace({
   children?: ReactNode;
 }) {
   const [agent] = useState(() => createPageBridge());
-  useEffect(
-    () => registerTools(agent, { allow: (step) => !step.confirm }),
-    [agent],
-  );
   const chat = usePageAgentChat({ api, agent });
-  const page = usePageWebMcp({ toolsApi });
+  const page = usePageWebMcp({ toolsApi, bridge: agent });
   const { view, fromPage } = useLatestView(chat.view, page.view);
   const t = WORKSPACE_LABELS[lang];
   return (
     <div className="grid grid-cols-1 items-start gap-6 font-sans xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <WebMcpBanner page={page} labels={WEBMCP_BANNER_LABELS[lang]} />
       <div className="flex min-w-0 flex-col gap-6">
         {view ? (
           <section

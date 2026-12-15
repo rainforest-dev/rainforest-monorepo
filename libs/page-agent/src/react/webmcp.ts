@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { type createAgent, registerTools } from '@ui-sdk/react/agent';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { renderGuide } from '../view/render-guide';
 import { checkViewSpec, type ViewNode } from '../view/spec';
@@ -81,10 +82,31 @@ const RENDER_SCHEMA = {
   required: ['title', 'root'],
 } as const;
 
-/** What `usePageWebMcp` gives the page: the view a browser's agent drew, and a way to close it. */
+/** One call a browser's agent made on the page, for the footprints the page shows. */
+export interface WebMcpCall {
+  id: number;
+  tool: string;
+  state: 'running' | 'done' | 'failed';
+  start: number;
+  end?: number;
+}
+
+/** How many of the browser agent's calls the page keeps to show. */
+export const PAGE_ACTIVITY_SIZE = 30;
+
+/**
+ * What `usePageWebMcp` gives the page: the view a browser's agent drew and a way to close it,
+ * what that agent has done here, and a stop that takes every tool back from it.
+ */
 export interface PageWebMcp {
   view: PageView | null;
   closeView: () => void;
+  /** The browser agent's calls on this page, oldest first. */
+  activity: readonly WebMcpCall[];
+  /** The page has taken its tools back; `resume` offers them again. */
+  stopped: boolean;
+  stop: () => void;
+  resume: () => void;
 }
 
 /**
@@ -94,19 +116,77 @@ export interface PageWebMcp {
  * joins the page's result log, so a render's `$data` pointers read real tool results rather
  * than numbers the agent copied.
  */
-export function usePageWebMcp({ toolsApi }: { toolsApi?: string }): PageWebMcp {
+export function usePageWebMcp({
+  toolsApi,
+  bridge,
+}: {
+  toolsApi?: string;
+  /** The page's ui-sdk bridge: its `snapshot`, `query` and `act`, offered with the rest. */
+  bridge?: ReturnType<typeof createAgent>;
+}): PageWebMcp {
   const [view, setView] = useState<PageView | null>(null);
+  const [activity, setActivity] = useState<WebMcpCall[]>([]);
+  const [stopped, setStopped] = useState(false);
   const log = useRef<ToolResult[]>([]);
+  const calls = useRef(0);
+
+  /** Records a call as it starts; the returned function records how it ended. */
+  const track = useCallback((tool: string) => {
+    const id = ++calls.current;
+    setActivity((all) =>
+      [
+        ...all,
+        { id, tool, state: 'running' as const, start: Date.now() },
+      ].slice(-PAGE_ACTIVITY_SIZE),
+    );
+    return (state: 'done' | 'failed') =>
+      setActivity((all) =>
+        all.map((call) =>
+          call.id === id ? { ...call, state, end: Date.now() } : call,
+        ),
+      );
+  }, []);
 
   useEffect(() => {
-    if (!modelContext()) return undefined;
+    if (stopped || !modelContext()) return undefined;
     const controller = new AbortController();
     const disposers: (() => void)[] = [];
     let drawn = 0;
 
+    // Each tool's calls show as footprints; the bridge's are seen through its steps, since
+    // ui-sdk registers those itself. A step the page marked for a person is refused.
+    const traced = (tool: WebMcpTool): WebMcpTool => ({
+      ...tool,
+      execute: async (input) => {
+        const ended = track(tool.name);
+        try {
+          const output = await tool.execute(input);
+          const failed =
+            typeof output === 'object' &&
+            output !== null &&
+            ('error' in output ||
+              (output as { shown?: unknown }).shown === false);
+          ended(failed ? 'failed' : 'done');
+          return output;
+        } catch (cause) {
+          ended('failed');
+          throw cause;
+        }
+      },
+    });
+    if (bridge)
+      disposers.push(
+        registerTools(bridge, {
+          allow: (step) => {
+            track('act')(step.confirm ? 'failed' : 'done');
+            return !step.confirm;
+          },
+        }),
+      );
+
     disposers.push(
       registerWebMcpTools([
-        {
+        traced({
           name: 'render',
           title: 'Draw on the page',
           description: renderGuide('page'),
@@ -137,7 +217,7 @@ export function usePageWebMcp({ toolsApi }: { toolsApi?: string }): PageWebMcp {
             });
             return { shown: true };
           },
-        },
+        }),
       ]),
     );
 
@@ -148,28 +228,34 @@ export function usePageWebMcp({ toolsApi }: { toolsApi?: string }): PageWebMcp {
           if (controller.signal.aborted) return;
           disposers.push(
             registerWebMcpTools(
-              (body.tools ?? []).map((tool) => ({
-                ...tool,
-                execute: async (input) => {
-                  const response = await fetch(toolsApi, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify({ name: tool.name, input }),
-                  });
-                  const answer = (await response.json().catch(() => ({}))) as {
-                    result?: unknown;
-                    error?: string;
-                  };
-                  if (!response.ok)
-                    return { error: answer.error ?? `HTTP ${response.status}` };
-                  if (tool.name !== 'ui_sdk_docs')
-                    log.current = [
-                      ...log.current,
-                      { tool: tool.name, input, output: answer.result },
-                    ].slice(-PAGE_LOG_SIZE);
-                  return answer.result;
-                },
-              })),
+              (body.tools ?? []).map((tool) =>
+                traced({
+                  ...tool,
+                  execute: async (input) => {
+                    const response = await fetch(toolsApi, {
+                      method: 'POST',
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({ name: tool.name, input }),
+                    });
+                    const answer = (await response
+                      .json()
+                      .catch(() => ({}))) as {
+                      result?: unknown;
+                      error?: string;
+                    };
+                    if (!response.ok)
+                      return {
+                        error: answer.error ?? `HTTP ${response.status}`,
+                      };
+                    if (tool.name !== 'ui_sdk_docs')
+                      log.current = [
+                        ...log.current,
+                        { tool: tool.name, input, output: answer.result },
+                      ].slice(-PAGE_LOG_SIZE);
+                    return answer.result;
+                  },
+                }),
+              ),
             ),
           );
         })
@@ -179,9 +265,16 @@ export function usePageWebMcp({ toolsApi }: { toolsApi?: string }): PageWebMcp {
       controller.abort();
       for (const dispose of disposers) dispose();
     };
-  }, [toolsApi]);
+  }, [toolsApi, bridge, stopped, track]);
 
-  return { view, closeView: () => setView(null) };
+  return {
+    view,
+    closeView: () => setView(null),
+    activity,
+    stopped,
+    stop: () => setStopped(true),
+    resume: () => setStopped(false),
+  };
 }
 
 /**

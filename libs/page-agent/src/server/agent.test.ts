@@ -9,6 +9,7 @@ import {
   AGENT_MAX_BODY,
   contentAsData,
   pageAgentResponse,
+  pageNote,
   pageTools,
   pickedNote,
   readAgentRequest,
@@ -510,6 +511,33 @@ describe('render_patch', () => {
     expect(read.ok && read.messages[0]?.parts).toEqual([
       { type: 'text', text: pickedNote('chart') },
       { type: 'text', text: 'make it bars' },
+    ]);
+  });
+
+  it('tells the model which page the person wrote on, and drops a malformed one', async () => {
+    const read = await readAgentRequest(
+      new Request('https://library.test/api/agent', {
+        method: 'POST',
+        body: JSON.stringify({
+          messages: [
+            {
+              ...user('what is this'),
+              metadata: { page: { title: 'Books', path: '/books' } },
+            },
+            {
+              ...user('and this'),
+              metadata: { page: { title: 'x', path: 'https://elsewhere' } },
+            },
+          ],
+        }),
+      }),
+    );
+    expect(read.ok && read.messages[0]?.parts).toEqual([
+      { type: 'text', text: pageNote({ title: 'Books', path: '/books' }) },
+      { type: 'text', text: 'what is this' },
+    ]);
+    expect(read.ok && read.messages[1]?.parts).toEqual([
+      { type: 'text', text: 'and this' },
     ]);
   });
 });

@@ -5,6 +5,8 @@ import {
   usePageAgentChat,
   usePageWebMcp,
   VIEW_EDIT_LABELS,
+  WEBMCP_BANNER_LABELS,
+  WebMcpBanner,
 } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
@@ -110,7 +112,10 @@ export default function AgentLab({
   const [state, setState] = useState<LabState>(LAB_INITIAL);
   const chat = usePageAgentChat({ api: '/api/agent', agent });
   // A visitor's own browser agent can draw here too, over WebMCP, with no model on the server.
-  const page = usePageWebMcp({ toolsApi: '/api/agent/tools' });
+  const page = usePageWebMcp({
+    toolsApi: '/api/agent/tools',
+    bridge: agent,
+  });
   const { view, fromPage } = useLatestView(chat.view, page.view);
   const patch = (next: Partial<LabState>) =>
     setState((prev) => ({ ...prev, ...next }));
@@ -130,6 +135,7 @@ export default function AgentLab({
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 font-sans xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <WebMcpBanner page={page} labels={WEBMCP_BANNER_LABELS[lang]} />
       <div className="flex min-w-0 flex-col gap-6">
         {view && (
           <section

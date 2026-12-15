@@ -6,6 +6,7 @@ import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { pageAgentResponse } from '../server/agent';
+import { memoryConversation } from './conversation';
 import { type PageBridge, usePageAgentChat } from './use-page-agent';
 
 const finish = (reason: 'stop' | 'tool-calls') =>
@@ -210,5 +211,59 @@ describe('usePageAgentChat', () => {
     );
     await waitFor(() => expect(result.current.off).toBe(true));
     expect(result.current.send('hello')).toBe(false);
+  });
+
+  it('picks up a kept conversation with its view closed, then keeps the new turn with the page', async () => {
+    const posts = serve(scripted(text('Two notebooks.')));
+    const earlier: UIMessage[] = [
+      {
+        id: 'u1',
+        role: 'user',
+        metadata: { page: { title: 'Books', path: '/books' } },
+        parts: [{ type: 'text', text: 'draw my books' }],
+      },
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-render',
+            toolCallId: 'r1',
+            state: 'output-available',
+            input: { title: 'Books', root: { type: 'p', children: ['six'] } },
+            output: { shown: true },
+          },
+        ],
+      },
+    ];
+    const conversation = memoryConversation(earlier);
+    const page = { title: 'Notebooks', path: '/notebooks' };
+    const { result } = renderHook(() =>
+      usePageAgentChat({
+        api: '/api/agent',
+        agent: bridge(),
+        conversation,
+        page,
+      }),
+    );
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.messages).toHaveLength(2);
+    // The view was made on another page: it stays closed here.
+    expect(result.current.view).toBeNull();
+    expect(result.current.page).toEqual(page);
+    act(() => {
+      result.current.send('and my notebooks?');
+    });
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(posts[0]?.at(-1)?.metadata).toEqual({ page });
+    await waitFor(() => expect(conversation.saved).toHaveLength(4));
+
+    // Taken off, the page stays off one message only.
+    act(() => result.current.dropPage());
+    expect(result.current.page).toBeNull();
+    act(() => {
+      result.current.reset();
+    });
+    await waitFor(() => expect(conversation.saved).toEqual([]));
   });
 });

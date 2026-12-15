@@ -36,6 +36,12 @@ export interface PageAgentChatLabels {
   retry?: string;
   /** On a run of steps that drew a view: takes the reader to it. */
   showView?: string;
+  /** The line where a conversation moves to another page, as in "On: Books". */
+  onPage?: (title: string) => string;
+  /** Before the page's name on the chip the next message carries, as in "This page: Books". */
+  thisPage?: string;
+  /** Takes the page off the next message. */
+  dropPage?: string;
   answeredBy: (model: string) => string;
   /** One line per tool name, shown when the agent used it; `actFailed` for a refused `act`. */
   tools: Readonly<Record<string, string | undefined>>;
@@ -106,6 +112,18 @@ export function PageAgentChat({
     return running || end - start >= 1000 ? clock(end - start) : null;
   };
 
+  // Where the conversation moved to another page: before the first message written there, and
+  // at the end when this page is not where the last one was written.
+  const pageTurns = new Set<number>();
+  let lastPath: string | undefined;
+  messages.forEach((message, index) => {
+    const path = message.metadata?.page?.path;
+    if (message.role !== 'user' || !path) return;
+    if (lastPath !== undefined && path !== lastPath) pageTurns.add(index);
+    lastPath = path;
+  });
+  const here = chat.here ?? null;
+
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages, busy]);
@@ -162,8 +180,14 @@ export function PageAgentChat({
             </ul>
           </>
         ) : null}
-        {messages.map((message) => (
+        {messages.map((message, index) => (
           <div key={message.id} data-role={message.role}>
+            {pageTurns.has(index) && (
+              <PageDivider
+                title={message.metadata!.page!.title}
+                label={labels.onPage}
+              />
+            )}
             <p className="text-muted-foreground mb-0.5 text-xs font-medium">
               {message.role === 'user' ? labels.you : labels.assistant}
             </p>
@@ -210,6 +234,9 @@ export function PageAgentChat({
             )}
           </div>
         ))}
+        {here && lastPath && lastPath !== here.path && (
+          <PageDivider title={here.title} label={labels.onPage} />
+        )}
         {busy && (
           <p
             role="status"
@@ -255,6 +282,24 @@ export function PageAgentChat({
           </div>
         )}
       </div>
+      {chat.page && (
+        <p
+          data-page-chip
+          className="border-border flex items-center gap-2 border-t px-3 pt-2 text-xs"
+        >
+          <span className="bg-muted text-muted-foreground min-w-0 truncate rounded-full px-2 py-0.5 font-medium">
+            {labels.thisPage ?? '↳'} {chat.page.title}
+          </span>
+          <button
+            type="button"
+            aria-label={labels.dropPage ?? 'Leave the page out'}
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => chat.dropPage()}
+          >
+            ✕
+          </button>
+        </p>
+      )}
       {chat.picked && (
         <p
           data-picked
@@ -274,7 +319,7 @@ export function PageAgentChat({
         </p>
       )}
       <form
-        className={`flex gap-2 p-3 ${chat.picked ? '' : 'border-border border-t'}`}
+        className={`flex gap-2 p-3 ${chat.picked || chat.page ? '' : 'border-border border-t'}`}
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           send(input);
@@ -463,5 +508,23 @@ function Footprint({
         </button>
       )}
     </>
+  );
+}
+
+/** The line where the conversation moves to another page. */
+function PageDivider({
+  title,
+  label,
+}: {
+  title: string;
+  label?: (title: string) => string;
+}) {
+  return (
+    <p
+      data-page-divider
+      className="text-muted-foreground before:bg-current/20 after:bg-current/20 my-2 flex items-center gap-2 text-xs before:h-px before:flex-1 after:h-px after:flex-1"
+    >
+      {typeof label === 'function' ? label(title) : title}
+    </p>
   );
 }

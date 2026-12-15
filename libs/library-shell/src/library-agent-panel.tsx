@@ -2,7 +2,9 @@
 
 import type { LibraryLocale } from '@rainforest-dev/library-contract';
 import {
+  type ChatPage,
   createPageBridge,
+  indexedDbConversation,
   type PageAgentAppWords,
   PageAgentChat,
   pageAgentLabels,
@@ -11,9 +13,10 @@ import {
   usePageAgentChat,
   usePageWebMcp,
   VIEW_EDIT_LABELS,
+  WEBMCP_BANNER_LABELS,
+  WebMcpBanner,
   WORKSPACE_LABELS,
 } from '@rainforest-dev/page-agent/react';
-import { registerTools } from '@ui-sdk/react/agent';
 import { XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -71,6 +74,15 @@ const WORDS: Record<LibraryLocale, PageAgentAppWords> = {
   },
 };
 
+/** The page the panel opened on, as the chat shows it and tells the model. */
+function currentPage(): ChatPage {
+  const title = document.title.trim() || location.pathname;
+  return {
+    title: title.slice(0, 200),
+    path: `${location.pathname}${location.search}`.slice(0, 500),
+  };
+}
+
 /**
  * The library assistant's panel, loaded with the first open, or at once in a browser with
  * WebMCP. It brings the page's ui-sdk bridge and offers it, `render` and the library's tools to
@@ -81,19 +93,38 @@ export default function LibraryAgentPanel({
   open,
   onOpen,
   onClose,
+  ask,
+  onAsked,
 }: {
   locale: LibraryLocale;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  /** A question from elsewhere on the page (the search box) to send once the chat is ready. */
+  ask?: string | null;
+  onAsked?: () => void;
 }) {
   const [agent] = useState(() => createPageBridge());
-  useEffect(
-    () => registerTools(agent, { allow: (step) => !step.confirm }),
-    [agent],
-  );
-  const page = usePageWebMcp({ toolsApi: `${LIBRARY_AGENT_API}/tools` });
-  const chat = usePageAgentChat({ api: LIBRARY_AGENT_API, agent });
+  // Every collection is on this one origin, so the conversation follows the reader between them.
+  const [conversation] = useState(() => indexedDbConversation('library'));
+  const [here] = useState(currentPage);
+  const page = usePageWebMcp({
+    toolsApi: `${LIBRARY_AGENT_API}/tools`,
+    bridge: agent,
+  });
+  const chat = usePageAgentChat({
+    api: LIBRARY_AGENT_API,
+    agent,
+    conversation,
+    page: here,
+  });
+  const { ready, send } = chat;
+  useEffect(() => {
+    if (ask && ready) {
+      send(ask);
+      onAsked?.();
+    }
+  }, [ask, ready, send, onAsked]);
   const { view, fromPage } = useLatestView(chat.view, page.view);
   const viewId = view?.id;
   useEffect(() => {
@@ -103,50 +134,66 @@ export default function LibraryAgentPanel({
   const labels = pageAgentLabels(locale, WORDS[locale]);
 
   return (
-    <div
-      data-library-agent
-      hidden={!open}
-      className="bg-background border-border top-(--library-top,0px) bottom-(--library-tab-bar,0px) fixed inset-x-0 z-40 flex flex-col gap-3 overflow-y-auto border-l p-3 font-sans shadow-xl sm:left-auto sm:w-[30rem]"
-    >
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={locale === 'zh' ? '關閉助理' : 'Close the assistant'}
-          className="hover:bg-accent focus-visible:outline-ring inline-flex size-8 items-center justify-center rounded-md focus-visible:outline-2"
-        >
-          <XIcon className="size-4" aria-hidden />
-        </button>
-      </div>
-      {view && (
-        <section
-          aria-label={view.title}
-          data-generated-view
-          className="border-primary/40 bg-card text-card-foreground flex flex-col gap-3 rounded-xl border p-3"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-muted-foreground text-xs">
-                {fromPage ? t.madeByBrowserAgent : t.madeForYou}
-              </p>
-              <h2 className="text-base font-semibold">{view.title}</h2>
+    <>
+      <WebMcpBanner
+        page={page}
+        labels={{
+          ...WEBMCP_BANNER_LABELS[locale],
+          tools: {
+            ...WEBMCP_BANNER_LABELS[locale].tools,
+            ...WORDS[locale].tools,
+          },
+        }}
+      />
+      <div
+        data-library-agent
+        hidden={!open}
+        className="bg-background border-border top-(--library-top,0px) bottom-(--library-tab-bar,0px) fixed inset-x-0 z-40 flex flex-col gap-3 overflow-y-auto border-l p-3 font-sans shadow-xl sm:left-auto sm:w-[30rem]"
+      >
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={locale === 'zh' ? '關閉助理' : 'Close the assistant'}
+            className="hover:bg-accent focus-visible:outline-ring inline-flex size-8 items-center justify-center rounded-md focus-visible:outline-2"
+          >
+            <XIcon className="size-4" aria-hidden />
+          </button>
+        </div>
+        {view && (
+          <section
+            aria-label={view.title}
+            data-generated-view
+            className="border-primary/40 bg-card text-card-foreground flex flex-col gap-3 rounded-xl border p-3"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-muted-foreground text-xs">
+                  {fromPage ? t.madeByBrowserAgent : t.madeForYou}
+                </p>
+                <h2 className="text-base font-semibold">{view.title}</h2>
+              </div>
+              <button
+                type="button"
+                className="border-input hover:bg-accent focus-visible:outline-ring h-8 shrink-0 rounded-md border px-3 text-xs font-medium focus-visible:outline-2"
+                onClick={() => (fromPage ? page.closeView() : chat.closeView())}
+              >
+                {t.closeView}
+              </button>
             </div>
-            <button
-              type="button"
-              className="border-input hover:bg-accent focus-visible:outline-ring h-8 shrink-0 rounded-md border px-3 text-xs font-medium focus-visible:outline-2"
-              onClick={() => (fromPage ? page.closeView() : chat.closeView())}
-            >
-              {t.closeView}
-            </button>
-          </div>
-          <PageAgentView
-            view={view}
-            edit={fromPage ? undefined : chat.edit}
-            labels={VIEW_EDIT_LABELS[locale]}
-          />
-        </section>
-      )}
-      <PageAgentChat chat={chat} labels={labels} className="min-h-96 flex-1" />
-    </div>
+            <PageAgentView
+              view={view}
+              edit={fromPage ? undefined : chat.edit}
+              labels={VIEW_EDIT_LABELS[locale]}
+            />
+          </section>
+        )}
+        <PageAgentChat
+          chat={chat}
+          labels={labels}
+          className="min-h-96 flex-1"
+        />
+      </div>
+    </>
   );
 }

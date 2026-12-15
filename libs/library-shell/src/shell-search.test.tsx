@@ -230,4 +230,30 @@ describe('ShellSearch', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'x' } });
     expect(await screen.findByText('搜尋暫時無法使用')).toBeTruthy();
   });
+
+  it('hands the words to the assistant, from its row or on ⌘ Enter', () => {
+    vi.stubGlobal('fetch', () => respond({ results: [], sources: [] }));
+    const onAsk = vi.fn();
+    render(<ShellSearch onAsk={onAsk} />);
+    const box = screen.getByRole('combobox');
+    fireEvent.change(box, { target: { value: 'what did I read in May' } });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /問助理：「what did I read in May」/,
+      }),
+    );
+    expect(onAsk).toHaveBeenLastCalledWith('what did I read in May');
+    expect((box as HTMLInputElement).value).toBe('');
+
+    fireEvent.change(box, { target: { value: 'notebooks this week' } });
+    fireEvent.keyDown(box, { key: 'Enter', metaKey: true });
+    expect(onAsk).toHaveBeenLastCalledWith('notebooks this week');
+  });
+
+  it('offers no ask without an assistant', () => {
+    vi.stubGlobal('fetch', () => respond({ results: [], sources: [] }));
+    render(<ShellSearch />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'x' } });
+    expect(screen.queryByRole('button', { name: /問助理/ })).toBeNull();
+  });
 });

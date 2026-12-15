@@ -186,4 +186,58 @@ describe('PageAgentChat', () => {
     expect(prints[1]!.open).toBe(true);
     expect(prints[1]!.dataset.state).toBe('failed');
   });
+
+  it('marks where the conversation moved page, and lets the page come off the next message', () => {
+    const dropPage = vi.fn();
+    const said = (id: string, text: string, path: string, title: string) => ({
+      id,
+      role: 'user',
+      metadata: { page: { title, path } },
+      parts: [{ type: 'text', text }],
+    });
+    const chat = {
+      messages: [
+        said('u1', 'my books', '/books', 'Books'),
+        said('u2', 'and tags', '/books', 'Books'),
+        said('u3', 'my notebooks', '/notebooks', 'Notebooks'),
+      ],
+      models: ['a'],
+      off: false,
+      busy: false,
+      tooLong: false,
+      limited: false,
+      error: undefined,
+      generation: { stage: 'idle', busy: false, steps: [], view: null },
+      timing: { since: null, steps: new Map() },
+      here: { title: 'Rack', path: '/rack' },
+      page: { title: 'Rack', path: '/rack' },
+      dropPage,
+      send: () => true,
+    } as unknown as ReturnType<typeof usePageAgentChat>;
+    const { container } = render(
+      <PageAgentChat
+        chat={chat}
+        labels={{
+          ...labels,
+          tools: {},
+          suggestions: [],
+          answeredBy: (m: string) => m,
+          onPage: (title: string) => `On ${title}`,
+          thisPage: 'This page:',
+          dropPage: 'Leave it out',
+        }}
+      />,
+    );
+    // Once where the reader went to the notebooks, and once more for where they are now.
+    expect(
+      [...container.querySelectorAll('[data-page-divider]')].map(
+        (line) => line.textContent,
+      ),
+    ).toEqual(['On Notebooks', 'On Rack']);
+    expect(container.querySelector('[data-page-chip]')?.textContent).toContain(
+      'This page: Rack',
+    );
+    act(() => screen.getByRole('button', { name: 'Leave it out' }).click());
+    expect(dropPage).toHaveBeenCalled();
+  });
 });

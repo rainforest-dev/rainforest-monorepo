@@ -61,7 +61,6 @@
     "@rainforest-dev/page-agent": "workspace:*",
     "@rainforest-dev/rainforest-react": "workspace:*",
     "@rainforest-dev/web-ai": "workspace:*",
-    "@ui-sdk/react": "0.1.0-beta.25",
     "i18next": "^26.7.2",
     "lucide-react": "^1.8.0",
     "zod": "^4.6.7"

@@ -1181,9 +1181,6 @@ importers:
       '@rainforest-dev/web-ai':
         specifier: workspace:*
         version: link:../web-ai
-      '@ui-sdk/react':
-        specifier: 0.1.0-beta.25
-        version: 0.1.0-beta.25(@types/react@19.2.9)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       i18next:
         specifier: ^26.7.2
         version: 26.7.2(typescript@6.0.3)

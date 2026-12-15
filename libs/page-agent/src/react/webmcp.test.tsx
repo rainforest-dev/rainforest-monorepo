@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createAgent } from '@ui-sdk/react/agent';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { usePageWebMcp, type WebMcpTool } from './webmcp';
@@ -104,6 +105,40 @@ describe('usePageWebMcp', () => {
     expect(result.current.view?.toolResults).toEqual([
       { tool: 'count_things', input: { q: 'a' }, output: { count: 3 } },
     ]);
+  });
+
+  it('shows each call as a footprint, and stop takes every tool back until resumed', async () => {
+    const tools = standInContext();
+    const bridge = createAgent();
+    const { result } = renderHook(() => usePageWebMcp({ bridge }));
+    expect([...tools.keys()].sort()).toEqual([
+      'act',
+      'query',
+      'render',
+      'snapshot',
+    ]);
+
+    await act(() =>
+      offered(tools, 'render').execute({
+        title: 'x',
+        root: { type: 'script' },
+      }),
+    );
+    await act(() =>
+      offered(tools, 'render').execute({ title: 'ok', root: { type: 'p' } }),
+    );
+    expect(
+      result.current.activity.map((call) => [call.tool, call.state]),
+    ).toEqual([
+      ['render', 'failed'],
+      ['render', 'done'],
+    ]);
+
+    act(() => result.current.stop());
+    expect(result.current.stopped).toBe(true);
+    expect(tools.size).toBe(0);
+    act(() => result.current.resume());
+    expect(tools.has('render') && tools.has('act')).toBe(true);
   });
 
   it('does nothing in a browser without WebMCP', () => {

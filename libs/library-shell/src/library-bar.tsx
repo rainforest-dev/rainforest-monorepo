@@ -15,7 +15,7 @@ import {
 } from './collection-nav';
 import { useReturnPoint } from './hooks';
 import { useLibraryLocale, useLibraryT } from './i18n-provider';
-import { LibraryAgent } from './library-agent';
+import { askLibraryAgent, LibraryAgent } from './library-agent';
 import { LocaleSwitch } from './locale-switch';
 import { ShellHeader } from './shell-header';
 import { ShellSearch } from './shell-search';
@@ -90,7 +90,10 @@ export function LibraryBar({
         {children}
         {assistant && <LibraryAgent />}
         {collections && (
-          <ShellSearch className="order-last w-full lg:order-none lg:ml-auto lg:w-80" />
+          <ShellSearch
+            className="order-last w-full lg:order-none lg:ml-auto lg:w-80"
+            onAsk={assistant ? askLibraryAgent : undefined}
+          />
         )}
         <LocaleSwitch className={collections ? 'ml-auto lg:ml-0' : 'ml-auto'} />
       </ShellHeader>

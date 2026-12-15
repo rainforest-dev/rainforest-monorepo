@@ -12,6 +12,8 @@ import {
   usePageAgentChat,
   usePageWebMcp,
   VIEW_EDIT_LABELS,
+  WEBMCP_BANNER_LABELS,
+  WebMcpBanner,
 } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useMemo, useState } from 'react';
@@ -43,7 +45,10 @@ export function DeskApp() {
   const [state, setState] = useState<DeskState>(DESK_INITIAL);
   const chat = usePageAgentChat({ api: '/api/agent', agent });
   // A browser's own agent can draw here too, over WebMCP, with no model on the server.
-  const page = usePageWebMcp({ toolsApi: '/api/agent/tools' });
+  const page = usePageWebMcp({
+    toolsApi: '/api/agent/tools',
+    bridge: agent,
+  });
   const { view, fromPage } = useLatestView(chat.view, page.view);
 
   useEffect(() => {
@@ -72,6 +77,7 @@ export function DeskApp() {
 
   return (
     <>
+      <WebMcpBanner page={page} labels={WEBMCP_BANNER_LABELS[locale]} />
       <LibraryBar
         current="hall"
         assistant={false}

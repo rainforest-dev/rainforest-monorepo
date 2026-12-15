@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { NOT_VIEW_DATA, replaceNode, type ViewNode } from '../view/spec';
+import type { ConversationStore } from './conversation';
 import { generationState } from './generation';
 import { sweepPage } from './presence';
 import { trimPageReads } from './trim';
@@ -26,7 +27,14 @@ export type PageAgentMessage = UIMessage<{
   /** On the person's message: the id and name of the view node it is about. */
   node?: string;
   nodeName?: string;
+  /** On the person's message: the page they wrote it on, unless they took it off. */
+  page?: ChatPage;
 }>;
+/** A page a message was written on: what the chat shows, and the model is told. */
+export interface ChatPage {
+  title: string;
+  path: string;
+}
 export type PageBridge = ReturnType<typeof createAgent>;
 type PageTool = 'snapshot' | 'query' | 'act';
 
@@ -163,6 +171,13 @@ export interface PageAgentChatOptions {
   api: string;
   /** The page's ui-sdk bridge, created once in client code. */
   agent: PageBridge;
+  /**
+   * Where the conversation is kept between pages, created once: the next page load picks it up,
+   * with the views closed. Without one, each load starts over.
+   */
+  conversation?: ConversationStore;
+  /** The page the chat is on: each message carries it, unless the person takes it off. */
+  page?: ChatPage;
 }
 
 /** Which models answer at `api`, first to last; `null` until the server has said. */
@@ -191,13 +206,19 @@ function useAgentModels(api: string): string[] | null {
  * A chat with a page agent. The model runs on the server behind `api`; each page tool it calls
  * runs here on the bridge, and the result goes back with the next request.
  */
-export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
+export function usePageAgentChat({
+  api,
+  agent,
+  conversation,
+  page,
+}: PageAgentChatOptions) {
   const models = useAgentModels(api);
   const [tooLong, setTooLong] = useState(false);
   const [limited, setLimited] = useState(false);
   const [closed, setClosed] = useState<string | null>(null);
   const [answers, setAnswers] = useState<ProposalAnswers>({});
   const [picked, setPicked] = useState<PickedNode | null>(null);
+  const [withPage, setWithPage] = useState(true);
   const turn = useRef(new AbortController());
 
   const transport = useMemo(
@@ -255,6 +276,30 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   });
 
   const busy = status === 'submitted' || status === 'streaming';
+
+  // Pick up the conversation an earlier page kept; its views stay closed, since they were made
+  // for another page. Nothing is sent or kept before the earlier one is read, nor kept mid-reply.
+  const [restoring, setRestoring] = useState(Boolean(conversation));
+  useEffect(() => {
+    if (!conversation) return undefined;
+    let live = true;
+    void conversation.load().then((saved) => {
+      if (!live) return;
+      if (saved?.length) {
+        const earlier = saved as PageAgentMessage[];
+        setMessages(earlier);
+        const last = latestView(earlier);
+        if (last) setClosed(last.id);
+      }
+      setRestoring(false);
+    });
+    return () => {
+      live = false;
+    };
+  }, [conversation, setMessages]);
+  useEffect(() => {
+    if (conversation && !restoring && !busy) void conversation.save(messages);
+  }, [conversation, restoring, messages, busy]);
   const latest = useMemo(
     () => latestView(messages, busy, answers),
     [messages, busy, answers],
@@ -303,7 +348,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     turn.current = new AbortController();
     void regenerate();
   };
-  const ready = models !== null && !off && !busy && !tooLong;
+  const ready = models !== null && !off && !busy && !tooLong && !restoring;
 
   return {
     messages,
@@ -327,6 +372,12 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     },
     /** The node the person picked to talk about; the next message goes out about it. */
     picked,
+    /** The page the chat is on now, whether or not the next message carries it. */
+    here: page ?? null,
+    /** The page the next message goes out from, until the person takes it off. */
+    page: page && withPage ? page : null,
+    /** Sends the next message without the page; it comes back after that message. */
+    dropPage: () => setWithPage(false),
     /** Changing one part of the view: picking it, and answering a proposed change. */
     edit: {
       picked,
@@ -343,11 +394,16 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       turn.current = new AbortController();
       // The reply may draw a view: have its parts ready by the time it starts.
       void loadParts();
+      const about = {
+        ...(picked && { node: picked.id, nodeName: picked.name }),
+        ...(page && withPage && { page }),
+      };
       void sendMessage({
         text: trimmed,
-        ...(picked && { metadata: { node: picked.id, nodeName: picked.name } }),
+        ...(Object.keys(about).length > 0 && { metadata: about }),
       });
       setPicked(null);
+      setWithPage(true);
       return true;
     },
     /** Asks for the last reply again, after it failed. */
@@ -363,6 +419,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       setClosed(null);
       setAnswers({});
       setPicked(null);
+      setWithPage(true);
+      void conversation?.clear();
     },
   };
 }

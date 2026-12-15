@@ -60,5 +60,43 @@ test.describe('the library assistant in the bar', () => {
     const view = panel.locator('[data-generated-view]');
     await expect(view).toContainText('瀏覽器的 agent 透過 WebMCP 產生的畫面');
     await expect(view.locator('[data-hits] li')).toHaveText(['Copper Tides']);
+
+    // What the browser's agent did shows on the page, with a stop that takes the tools back.
+    const banner = page.locator('[data-webmcp-banner]');
+    await expect(banner.locator('[data-webmcp-summary]')).toHaveText(
+      '搜尋了圖書館・畫了畫面',
+    );
+    await banner.getByRole('button', { name: '停止' }).click();
+    await expect(banner).toContainText('已收回這一頁的工具');
+    await expect.poll(() => page.evaluate(() => window.__tools.size)).toBe(0);
+    await banner.getByRole('button', { name: '重新開放' }).click();
+    await toolsOffered(page, ['render', 'search_library', 'snapshot']);
+  });
+
+  test('the search box hands a question to the assistant, and the conversation follows to the next page', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const search = page.getByRole('combobox', { name: '搜尋整座圖書館' });
+    await search.fill('潮汐的書在哪');
+    await page
+      .getByRole('button', { name: /問助理：「潮汐的書在哪」/ })
+      .click();
+    const panel = page.locator('[data-library-agent]');
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('潮汐的書在哪');
+    await expect(panel).toContainText('圖書館裡找到 1 筆：Copper Tides');
+    // The next message carries this page, on a chip the reader can take off.
+    const chip = panel.locator('[data-page-chip]');
+    await expect(chip).toContainText('這一頁');
+    await chip.getByRole('button', { name: '不附上這一頁' }).click();
+    await expect(chip).toHaveCount(0);
+
+    // Another page of the library picks the conversation up, marked where it moved.
+    await page.goto('/no-such-shelf');
+    await page.locator('[data-library-agent-toggle]').click();
+    await expect(panel).toContainText('圖書館裡找到 1 筆：Copper Tides');
+    await expect(panel.locator('[data-page-divider]')).toHaveCount(1);
+    await expect(panel.locator('[data-page-chip]')).toBeVisible();
   });
 });
