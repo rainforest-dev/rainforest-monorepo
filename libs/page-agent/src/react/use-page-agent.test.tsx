@@ -153,10 +153,14 @@ describe('usePageAgentChat', () => {
     act(() => {
       result.current.send('show the total');
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-    await waitFor(() => expect(result.current.view?.title).toBe('Total'));
+    // While the reply streams, the refused render shows; once it ends, the repair.
+    await waitFor(() => {
+      expect(result.current.busy).toBe(false);
+      expect(result.current.view?.phase).toBe('done');
+    });
     // Both renders ran on the server: the browser had nothing to send back.
     expect(posts).toHaveLength(1);
+    expect(result.current.view?.title).toBe('Total');
     expect(result.current.view?.root).toEqual({
       type: 'Meter',
       props: { value: { $data: '/-1/output' } },
