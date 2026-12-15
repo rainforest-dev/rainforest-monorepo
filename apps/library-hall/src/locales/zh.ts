@@ -156,6 +156,7 @@ export const zh = {
       you: '你',
       assistant: '助理',
       working: '處理中…',
+      draft: '等候時可以先寫下一個問題',
       answeredBy: '由 {{model}} 回答',
       tools: {
         snapshot: '讀了這一頁',

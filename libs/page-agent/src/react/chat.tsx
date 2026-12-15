@@ -25,10 +25,40 @@ export interface PageAgentChatLabels {
   you: string;
   assistant: string;
   working: string;
+  /** The box's placeholder while a reply is on its way: the next question can be written. */
+  draft?: string;
   answeredBy: (model: string) => string;
   /** One line per tool name, shown when the agent used it; `actFailed` for a refused `act`. */
   tools: Readonly<Record<string, string | undefined>>;
   toolFailed: string;
+}
+
+/** `m:ss` of a span of milliseconds. */
+export function clock(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+type StepState = 'running' | 'done' | 'failed';
+
+function stepState(state: string): StepState {
+  return state === 'output-error'
+    ? 'failed'
+    : state === 'output-available'
+      ? 'done'
+      : 'running';
+}
+
+/** The time now, ticking each second while `running`. */
+function useNow(running: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  return now;
 }
 
 const BUTTON =
@@ -50,6 +80,24 @@ export function PageAgentChat({
   const { messages, models, off, busy, tooLong, limited, error } = chat;
   const [input, setInput] = useState('');
   const log = useRef<HTMLDivElement>(null);
+  const now = useNow(busy);
+  // When the reply began, and when each step was first seen and seen finished: the panel
+  // shows how long the agent has been at it, so a wait reads as work, not as a stall.
+  const since = useRef<number | null>(null);
+  const steps = useRef(new Map<string, { start: number; end?: number }>());
+  if (busy) since.current ??= Date.now();
+  else since.current = null;
+  const stepTime = (id: string, state: StepState) => {
+    let step = steps.current.get(id);
+    if (!step) {
+      // A step that is already finished when first seen came from an earlier visit.
+      step = busy ? { start: Date.now() } : { start: 0, end: 0 };
+      steps.current.set(id, step);
+    }
+    if (state !== 'running') step.end ??= Date.now();
+    const spent = (step.end ?? now) - step.start;
+    return state === 'running' || spent >= 1000 ? clock(spent) : null;
+  };
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -117,13 +165,14 @@ export function PageAgentChat({
                   <Markdown remarkPlugins={[remarkGfm]}>{part.text}</Markdown>
                 </div>
               ) : isToolUIPart(part) ? (
-                <p
+                <Step
                   key={part.toolCallId}
-                  data-tool={getToolName(part)}
-                  className="text-muted-foreground border-border my-1 border-l-2 pl-2 text-xs"
+                  tool={getToolName(part)}
+                  state={stepState(part.state)}
+                  time={stepTime(part.toolCallId, stepState(part.state))}
                 >
                   {toolLine(getToolName(part), part)}
-                </p>
+                </Step>
               ) : null,
             )}
             {message.metadata?.model && (
@@ -137,8 +186,18 @@ export function PageAgentChat({
           </div>
         ))}
         {busy && (
-          <p role="status" className="text-muted-foreground text-xs">
+          <p
+            role="status"
+            className="text-muted-foreground flex items-center gap-2 text-xs"
+          >
+            <span
+              aria-hidden
+              className="bg-primary size-1.5 rounded-full motion-safe:animate-pulse"
+            />
             {labels.working}
+            <span data-waited className="tabular-nums">
+              {clock(now - (since.current ?? now))}
+            </span>
           </p>
         )}
         {tooLong && (
@@ -172,7 +231,7 @@ export function PageAgentChat({
       >
         <Input
           aria-label={labels.ask}
-          placeholder={labels.ask}
+          placeholder={busy ? (labels.draft ?? labels.ask) : labels.ask}
           autoComplete="off"
           className="border-input bg-background focus-visible:outline-ring h-9 min-w-0 flex-1 rounded-md border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           value={input}
@@ -197,5 +256,46 @@ export function PageAgentChat({
         )}
       </form>
     </aside>
+  );
+}
+
+/** One tool the agent used: a tick once done, a pulsing dot while it runs, and its time. */
+function Step({
+  tool,
+  state,
+  time,
+  children,
+}: {
+  tool: string;
+  state: StepState;
+  time: string | null;
+  children: string;
+}) {
+  return (
+    <p
+      data-step={state}
+      className="text-muted-foreground my-1 flex items-center gap-2 text-xs"
+    >
+      <span
+        aria-hidden
+        className={`inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-[0.6rem] leading-none ${
+          state === 'done'
+            ? 'bg-success/15 text-success'
+            : state === 'failed'
+              ? 'bg-destructive/15 text-destructive'
+              : 'border-primary border motion-safe:animate-pulse'
+        }`}
+      >
+        {state === 'done' ? '✓' : state === 'failed' ? '✕' : ''}
+      </span>
+      <span data-tool={tool} className="min-w-0 flex-1">
+        {children}
+      </span>
+      {time && (
+        <span data-step-time className="tabular-nums opacity-70">
+          {time}
+        </span>
+      )}
+    </p>
   );
 }

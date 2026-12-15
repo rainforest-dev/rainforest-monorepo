@@ -162,6 +162,7 @@ export const en: Translation<typeof zh> = {
       you: 'You',
       assistant: 'Assistant',
       working: 'Working…',
+      draft: 'Write your next question while you wait',
       answeredBy: 'Answered by {{model}}',
       tools: {
         snapshot: 'Read the page',
