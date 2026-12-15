@@ -104,6 +104,20 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
     return { text: '我把館藏疊成兩根會轉的柱子。' };
   }
 
+  if (request.includes('with id "lede"')) {
+    // The person picked the paper's lede: change only it.
+    if (answers.length === 0)
+      return {
+        tool: 'render_patch',
+        streamMs: 40,
+        input: {
+          id: 'lede',
+          node: { type: 'p', id: 'lede', children: ['今天三本書等你翻開。'] },
+        },
+      };
+    return { text: '改短了，看看要不要套用。' };
+  }
+
   if (/早報|morning paper/i.test(request)) {
     // Written slowly, a few characters at a time, so the page is seen drawing it as it arrives.
     if (answers.length === 0)

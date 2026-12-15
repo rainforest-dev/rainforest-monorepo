@@ -9,12 +9,23 @@ import {
 } from 'ai';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { NOT_VIEW_DATA } from '../view/spec';
+import { NOT_VIEW_DATA, replaceNode, type ViewNode } from '../view/spec';
 import { sweepPage } from './presence';
 import { trimPageReads } from './trim';
-import { loadParts, type PageView, type ToolResult } from './view';
+import {
+  loadParts,
+  type PageView,
+  type PickedNode,
+  type ToolResult,
+  type ViewEdit,
+} from './view';
 
-export type PageAgentMessage = UIMessage<{ model?: string }>;
+export type PageAgentMessage = UIMessage<{
+  model?: string;
+  /** On the person's message: the id and name of the view node it is about. */
+  node?: string;
+  nodeName?: string;
+}>;
 export type PageBridge = ReturnType<typeof createAgent>;
 type PageTool = 'snapshot' | 'query' | 'act';
 
@@ -22,6 +33,11 @@ type PageTool = 'snapshot' | 'query' | 'act';
 export const PAGE_TOOLS: readonly string[] = ['snapshot', 'query', 'act'];
 /** The tool whose input is what the agent made for the page. Named as the server names it. */
 export const RENDER_TOOL = 'render';
+/** The tool that changes one node of it, as a proposal. Named as the server names it. */
+export const RENDER_PATCH_TOOL = 'render_patch';
+
+/** What the person did with a proposed change, by its tool call id. */
+export type ProposalAnswers = Readonly<Record<string, 'apply' | 'keep'>>;
 
 /**
  * `sendAutomaticallyWhen` for a page agent: send again only when the browser ran a page tool in
@@ -53,6 +69,7 @@ export function resendAfterPageTools({
 export function latestView(
   messages: readonly UIMessage[],
   busy = false,
+  answers: ProposalAnswers = {},
 ): PageView | null {
   const results: ToolResult[] = [];
   let done: PageView | null = null;
@@ -61,6 +78,48 @@ export function latestView(
     for (const part of message.parts) {
       if (!isToolUIPart(part)) continue;
       const tool = getToolName(part);
+      if (tool === RENDER_PATCH_TOOL) {
+        const current = done as PageView | null;
+        if (!current) continue;
+        const input = part.input as
+          { id?: unknown; node?: unknown } | undefined;
+        const id = typeof input?.id === 'string' ? input.id : null;
+        if (!id) continue;
+        const { proposal: _, rewriting: __, ...base } = current;
+        if (
+          part.state === 'input-streaming' ||
+          part.state === 'input-available'
+        )
+          done = { ...base, rewriting: id };
+        else if (part.state !== 'output-available') done = base;
+        else {
+          const node = input?.node as ViewNode;
+          const answer = answers[part.toolCallId];
+          if (answer === 'apply') {
+            const root = replaceNode(current.root, id, node);
+            done = root
+              ? {
+                  ...base,
+                  root,
+                  nodeData: { ...current.nodeData, [id]: [...results] },
+                }
+              : base;
+          } else
+            done =
+              answer === 'keep'
+                ? base
+                : {
+                    ...base,
+                    proposal: {
+                      patch: part.toolCallId,
+                      id,
+                      node,
+                      toolResults: [...results],
+                    },
+                  };
+        }
+        continue;
+      }
       if (tool === RENDER_TOOL) {
         const input = part.input as
           { title?: unknown; root?: unknown } | undefined;
@@ -90,6 +149,11 @@ export function latestView(
         results.push({ tool, input: part.input, output: part.output });
     }
   if (pending && (pending.phase === 'drawing' || busy)) return pending;
+  // A node rewrite that ended without a change (stopped, timed out) leaves the old one standing.
+  if (done?.rewriting && !busy) {
+    const { rewriting: _, ...rest } = done;
+    return rest;
+  }
   return done;
 }
 
@@ -131,6 +195,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   const [tooLong, setTooLong] = useState(false);
   const [limited, setLimited] = useState(false);
   const [closed, setClosed] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<ProposalAnswers>({});
+  const [picked, setPicked] = useState<PickedNode | null>(null);
   const turn = useRef(new AbortController());
 
   const transport = useMemo(
@@ -187,7 +253,14 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
   });
 
   const busy = status === 'submitted' || status === 'streaming';
-  const latest = useMemo(() => latestView(messages, busy), [messages, busy]);
+  const latest = useMemo(
+    () => latestView(messages, busy, answers),
+    [messages, busy, answers],
+  );
+  const answer = (choice: 'apply' | 'keep') => {
+    const patch = latest?.proposal?.patch;
+    if (patch) setAnswers((all) => ({ ...all, [patch]: choice }));
+  };
   const view = latest && latest.id !== closed ? latest : null;
   const off = models !== null && models.length === 0;
   const ready = models !== null && !off && !busy && !tooLong;
@@ -208,6 +281,15 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     closeView() {
       if (latest) setClosed(latest.id);
     },
+    /** The node the person picked to talk about; the next message goes out about it. */
+    picked,
+    /** Changing one part of the view: picking it, and answering a proposed change. */
+    edit: {
+      picked,
+      pick: setPicked,
+      apply: () => answer('apply'),
+      keep: () => answer('keep'),
+    } satisfies ViewEdit,
     error: tooLong || limited ? undefined : error,
     send(text: string) {
       const trimmed = text.trim();
@@ -215,7 +297,11 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       turn.current = new AbortController();
       // The reply may draw a view: have its parts ready by the time it starts.
       void loadParts();
-      void sendMessage({ text: trimmed });
+      void sendMessage({
+        text: trimmed,
+        ...(picked && { metadata: { node: picked.id, nodeName: picked.name } }),
+      });
+      setPicked(null);
       return true;
     },
     stop() {
@@ -227,6 +313,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       setTooLong(false);
       setLimited(false);
       setClosed(null);
+      setAnswers({});
+      setPicked(null);
     },
   };
 }

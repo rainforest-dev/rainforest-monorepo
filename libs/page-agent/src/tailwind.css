@@ -277,6 +277,27 @@
     background: var(--destructive);
   }
 
+  /* Changing one part: the part picked, the one being rewritten, and a proposed change. */
+  [data-picking] [data-view-node] {
+    cursor: crosshair;
+  }
+  [data-picking] [data-view-node]:hover {
+    outline: 2px dashed var(--primary);
+    outline-offset: 3px;
+  }
+  [data-view-mark] {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: calc(var(--radius) - 2px);
+  }
+  [data-view-mark='rewriting'] {
+    outline-style: dashed;
+    opacity: 0.6;
+  }
+  [data-view-mark='proposal'] {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--primary) 12%, transparent);
+  }
+
   [data-agent-presence] {
     position: fixed;
     inset: 0;
@@ -357,6 +378,13 @@
   [data-agent-scan] {
     animation: page-agent-scan 0.9s ease-in-out;
   }
+  [data-view-mark='rewriting'] {
+    animation: page-agent-breathe 1.4s ease-in-out infinite;
+  }
+  /* A proposed change comes in as a band of light passing over it, left to right. */
+  [data-view-mark='proposal'] {
+    animation: page-agent-reveal 0.9s ease-out backwards;
+  }
 }
 
 @keyframes page-agent-turn {
@@ -399,5 +427,23 @@
   100% {
     top: 100%;
     opacity: 0;
+  }
+}
+@keyframes page-agent-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* The mask lives only in the keyframes: once the band has passed, the outline shows whole. */
+@keyframes page-agent-reveal {
+  from {
+    mask-image: linear-gradient(90deg, #000 45%, #0004 50%, transparent 55%);
+    mask-size: 300% 100%;
+    mask-position: 100% 0;
+  }
+  to {
+    mask-image: linear-gradient(90deg, #000 45%, #0004 50%, transparent 55%);
+    mask-size: 300% 100%;
+    mask-position: 0 0;
   }
 }

@@ -127,6 +127,50 @@ test.describe('the desk', () => {
     await expect(chat(page)).toContainText('早報做好了。');
   });
 
+  test('the reader picks one part of a view, and the assistant proposes a change to it alone', async ({
+    page,
+  }) => {
+    await ask(page, '幫我做一份早報');
+    const drawn = page.locator('[data-generated-view] [data-page-agent-view]');
+    await expect(drawn).toHaveAttribute('data-phase', 'done');
+    const lede = drawn.locator('[data-view-node="lede"]');
+    const before = '館裡今天有三本書、兩本筆記本等你翻開。';
+    const pick = async () => {
+      await page
+        .locator('[data-generated-view]')
+        .getByRole('button', { name: '只改一塊' })
+        .click();
+      await lede.click();
+      await expect(lede).toHaveAttribute('data-view-mark', 'picked');
+      await expect(chat(page).locator('[data-picked]')).toContainText(
+        '只改 lede',
+      );
+      await ask(page, '這段改短一點');
+    };
+
+    await pick();
+    // The old lede stays, marked, while the change is written; then the change takes its place.
+    await expect(lede).toHaveAttribute('data-view-mark', 'proposal');
+    await expect(lede).toHaveText('今天三本書等你翻開。');
+    await expect(
+      drawn.getByRole('heading', { name: '今日早報' }),
+    ).toBeVisible();
+    await expect(chat(page).locator('[data-about]').last()).toContainText(
+      'lede',
+    );
+    await expect(chat(page).locator('[data-tool="render_patch"]')).toHaveText([
+      '改了畫面的一塊',
+    ]);
+    await page.getByRole('button', { name: '保留原本的' }).click();
+    await expect(lede).toHaveText(before);
+    await expect(lede).not.toHaveAttribute('data-view-mark');
+
+    await pick();
+    await page.getByRole('button', { name: '套用' }).click();
+    await expect(lede).toHaveText('今天三本書等你翻開。');
+    await expect(lede).not.toHaveAttribute('data-view-mark');
+  });
+
   test('the assistant draws a 3D scene with three.js parts', async ({
     page,
   }) => {

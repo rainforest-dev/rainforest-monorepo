@@ -34,6 +34,9 @@ export function DeskChat({
         you: t('desk.chat.you'),
         assistant: t('desk.chat.assistant'),
         working: t('desk.chat.working'),
+        draft: t('desk.chat.draft'),
+        about: t('desk.chat.about'),
+        unpick: t('desk.chat.unpick'),
         answeredBy: (model) => t('desk.chat.answeredBy', { model }),
         tools: t('desk.chat.tools', { returnObjects: true }) as Record<
           string,

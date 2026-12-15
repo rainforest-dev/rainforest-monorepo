@@ -11,7 +11,7 @@ import {
 } from './labels';
 import { createPageBridge } from './presence';
 import { usePageAgentChat } from './use-page-agent';
-import { PageAgentView } from './view';
+import { PageAgentView, VIEW_EDIT_LABELS } from './view';
 import { useLatestView, usePageWebMcp } from './webmcp';
 
 /**
@@ -67,7 +67,11 @@ export function PageAgentWorkspace({
                 {t.closeView}
               </Button>
             </div>
-            <PageAgentView view={view} />
+            <PageAgentView
+              view={view}
+              edit={fromPage ? undefined : chat.edit}
+              labels={VIEW_EDIT_LABELS[lang]}
+            />
           </section>
         ) : (
           !children && (

@@ -10,6 +10,7 @@ export const BASE_TOOL_LINES: Record<PageAgentLang, Record<string, string>> = {
     act: '調整了頁面',
     actFailed: '沒能調整頁面',
     render: '做了一個畫面',
+    render_patch: '改了畫面的一塊',
     ui_sdk_docs: '查了元件文件',
   },
   en: {
@@ -18,6 +19,7 @@ export const BASE_TOOL_LINES: Record<PageAgentLang, Record<string, string>> = {
     act: 'Changed the page',
     actFailed: 'Could not change the page',
     render: 'Made a view',
+    render_patch: 'Changed one part of the view',
     ui_sdk_docs: 'Read the component docs',
   },
 };
@@ -52,6 +54,8 @@ export function pageAgentLabels(
         assistant: '助理',
         working: '處理中…',
         draft: '等候時可以先寫下一個問題',
+        about: '只改',
+        unpick: '不指定',
         answeredBy: (model) => `由 ${model} 回答`,
         tools,
         toolFailed: '工具執行失敗',
@@ -73,6 +77,8 @@ export function pageAgentLabels(
         assistant: 'Assistant',
         working: 'Working…',
         draft: 'Write your next question while you wait',
+        about: 'Only:',
+        unpick: 'Clear',
         answeredBy: (model) => `Answered by ${model}`,
         tools,
         toolFailed: 'A tool failed',

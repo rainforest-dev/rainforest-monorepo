@@ -20,7 +20,12 @@ import {
 import { z } from 'zod';
 
 import { renderGuide } from '../view/render-guide';
-import { checkViewSpec } from '../view/spec';
+import {
+  checkViewSpec,
+  nodeIds,
+  replaceNode,
+  type ViewNode,
+} from '../view/spec';
 import { UI_SDK_COMPONENTS } from '../view/ui-sdk-components.gen';
 import { type FallbackEvent, fallbackModel } from './fallback';
 import type { AgentModel } from './models';
@@ -36,6 +41,8 @@ export const AGENT_MAX_BODY = 4 * 1024 * 1024;
 
 /** The tool that puts whatever the agent made on the page. */
 export const RENDER_TOOL = 'render';
+/** The tool that changes one node of what is on the page, as a proposal the person applies. */
+export const RENDER_PATCH_TOOL = 'render_patch';
 
 /** The page bridge's three tools, declared without `execute` so the browser runs each call. */
 export function pageTools(): ToolSet {
@@ -78,6 +85,76 @@ export function renderTool(): ToolSet[string] {
           `Nothing was drawn. Fix these and call render again:\n${issues.join('\n')}`,
         );
       return { shown: true };
+    },
+  });
+}
+
+export const renderPatchInput = z.object({
+  id: z.string().describe('The id of the node to change.'),
+  node: z
+    .looseObject({ type: z.string() })
+    .describe(
+      'The node to put in its place, a JSON object { type, id?, props, children } built as for render. $data reads the tool results as they are now.',
+    ),
+});
+
+/**
+ * The view on the page as the conversation left it: the last render that was drawn, with every
+ * change made to it since. `null` when nothing was drawn yet.
+ */
+export function viewInConversation(
+  messages: readonly UIMessage[],
+): ViewNode | null {
+  let tree: ViewNode | null = null;
+  for (const message of messages)
+    for (const part of message.parts) {
+      if (
+        part.type === `tool-${RENDER_TOOL}` &&
+        part.state === 'output-available'
+      )
+        tree = (part.input as RenderInput).root as ViewNode;
+      else if (
+        part.type === `tool-${RENDER_PATCH_TOOL}` &&
+        part.state === 'output-available' &&
+        tree
+      ) {
+        const { id, node } = part.input as { id: string; node: ViewNode };
+        tree = replaceNode(tree, id, node) ?? tree;
+      }
+    }
+  return tree;
+}
+
+/**
+ * `render_patch`: the agent changes one node of the view and leaves the rest. The page shows the
+ * change over the old node, and the person applies it or keeps the old one.
+ */
+export function renderPatchTool(
+  messages: readonly UIMessage[],
+): ToolSet[string] {
+  return tool({
+    description:
+      'Change one part of the view on the page and leave the rest as it is: give the id of a node from your last render and the node to put in its place. The person sees the change marked over the old part and applies it or keeps the old one. To change more than one part, or a part with no id, call render instead.',
+    inputSchema: renderPatchInput,
+    execute: async ({ id, node }) => {
+      const tree = viewInConversation(messages);
+      if (!tree)
+        throw new Error('There is no view on the page yet. Call render.');
+      const next = replaceNode(tree, id, node as ViewNode);
+      if (!next) {
+        const ids = nodeIds(tree);
+        throw new Error(
+          ids.length > 0
+            ? `No node has the id "${id}". The ids in the view are: ${ids.join(', ')}.`
+            : `No node in the view has an id. Call render, giving the parts that may change an id.`,
+        );
+      }
+      const issues = checkViewSpec({ root: next });
+      if (issues.length > 0)
+        throw new Error(
+          `Nothing was changed. Fix these and call render_patch again:\n${issues.join('\n')}`,
+        );
+      return { proposed: true };
     },
   });
 }
@@ -181,6 +258,7 @@ export async function pageAgentResponse(
       ...pageTools(),
       ...(render && {
         [RENDER_TOOL]: renderTool(),
+        [RENDER_PATCH_TOOL]: renderPatchTool(messages),
         ui_sdk_docs: uiSdkDocsTool(),
       }),
       ...Object.fromEntries(
@@ -245,19 +323,38 @@ export async function readAgentRequest(
     .filter(
       (message) => message?.role === 'user' || message?.role === 'assistant',
     )
-    .map((message) => ({
-      ...message,
-      parts: (Array.isArray(message.parts) ? message.parts : []).filter(
+    .map((message) => {
+      const parts = (Array.isArray(message.parts) ? message.parts : []).filter(
         (part) =>
           part?.type === 'text' ||
           part?.type === 'step-start' ||
           (typeof part?.type === 'string' && part.type.startsWith('tool-')),
-      ),
-    })) as UIMessage[];
+      );
+      const picked = pickedNode(message);
+      return {
+        ...message,
+        parts: picked
+          ? [{ type: 'text', text: pickedNote(picked) }, ...parts]
+          : parts,
+      };
+    }) as UIMessage[];
   if (turns.length === 0)
     return { ok: false, status: 400, error: 'messages is required' };
   return { ok: true, messages: turns };
 }
+
+/** The id of the view node the person picked before writing this message, if any. */
+function pickedNode(message: Partial<UIMessage>): string | null {
+  if (message.role !== 'user') return null;
+  const node = (message.metadata as { node?: unknown } | undefined)?.node;
+  return typeof node === 'string' && node.length > 0 && node.length <= 100
+    ? node
+    : null;
+}
+
+/** What the model reads of the person's pick: which part of the view the message is about. */
+export const pickedNote = (id: string): string =>
+  `(The person picked the part of the view with id ${JSON.stringify(id)}: this message is about that part, and only it should change.)`;
 
 /**
  * The body as text, read a chunk at a time and dropped the moment it passes `limit` bytes, so a

@@ -163,6 +163,8 @@ export const en: Translation<typeof zh> = {
       assistant: 'Assistant',
       working: 'Working…',
       draft: 'Write your next question while you wait',
+      about: 'Only:',
+      unpick: 'Clear',
       answeredBy: 'Answered by {{model}}',
       tools: {
         snapshot: 'Read the page',
@@ -171,6 +173,7 @@ export const en: Translation<typeof zh> = {
         actFailed: 'Could not change the page',
         search_library: 'Searched the library',
         render: 'Made a view',
+        render_patch: 'Changed one part of the view',
         ui_sdk_docs: 'Read the component docs',
         failed: 'A tool failed',
       },

@@ -39,8 +39,52 @@ export interface ViewSpec {
 /** Tools whose results are not data for a view: the view itself and the docs. */
 export const NOT_VIEW_DATA: ReadonlySet<string> = new Set([
   'render',
+  'render_patch',
   'ui_sdk_docs',
 ]);
+
+/** The ids the model gave nodes of a tree, in order. */
+export function nodeIds(root: unknown): string[] {
+  const ids: string[] = [];
+  const visit = (node: unknown) => {
+    if (node === null || typeof node !== 'object' || Array.isArray(node))
+      return;
+    const { id, children } = node as { id?: unknown; children?: unknown };
+    if (typeof id === 'string' && id) ids.push(id);
+    if (Array.isArray(children)) children.forEach(visit);
+  };
+  visit(root);
+  return ids;
+}
+
+/** The tree with the node of `id` swapped for `node`; `null` when no node has that id. */
+export function replaceNode(
+  root: ViewNode,
+  id: string,
+  node: ViewNode,
+): ViewNode | null {
+  let found = false;
+  const visit = (current: unknown): unknown => {
+    if (
+      current === null ||
+      typeof current !== 'object' ||
+      Array.isArray(current)
+    )
+      return current;
+    const own = current as { id?: unknown; children?: unknown };
+    if (own.id === id) {
+      found = true;
+      return node;
+    }
+    if (!Array.isArray(own.children)) return current;
+    const children = own.children.map(visit);
+    return children.some((child, i) => child !== (own.children as unknown[])[i])
+      ? { ...own, children }
+      : current;
+  };
+  const next = visit(root) as ViewNode;
+  return found ? next : null;
+}
 
 /** Every ui-sdk part, by name. */
 export const UI_SDK_PART_NAMES: ReadonlySet<string> = new Set(

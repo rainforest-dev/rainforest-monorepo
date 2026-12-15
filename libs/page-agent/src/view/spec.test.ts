@@ -2,7 +2,13 @@ import { createRequire } from 'node:module';
 
 import { describe, expect, it } from 'vitest';
 
-import { checkViewSpec, pointer, resolveValue } from './spec';
+import {
+  checkViewSpec,
+  nodeIds as ids,
+  pointer,
+  replaceNode as swap,
+  resolveValue,
+} from './spec';
 import { UI_SDK_COMPONENTS, UI_SDK_VERSION } from './ui-sdk-components.gen';
 
 describe('checkViewSpec', () => {
@@ -164,5 +170,26 @@ describe('ui-sdk.gen', () => {
     // On a mismatch: node libs/page-agent/scripts/ui-sdk-gen.mjs
     expect(UI_SDK_VERSION).toBe(version);
     expect(UI_SDK_COMPONENTS['tabs']).toContain('TabsPanel');
+  });
+});
+
+describe('node ids', () => {
+  const tree = {
+    type: 'div',
+    id: 'all',
+    children: [
+      'x',
+      { type: 'p', id: 'one' },
+      { type: 'ul', children: [{ type: 'li', id: 'two' }] },
+    ],
+  };
+  it('lists every id in order', () => {
+    expect(ids(tree)).toEqual(['all', 'one', 'two']);
+  });
+  it('swaps the node of an id and leaves the rest as it was', () => {
+    const next = swap(tree, 'two', { type: 'b' }) as typeof tree;
+    expect(JSON.stringify(next)).toContain('"type":"b"');
+    expect(next.children[1]).toBe(tree.children[1]);
+    expect(swap(tree, 'none', { type: 'b' })).toBeNull();
   });
 });

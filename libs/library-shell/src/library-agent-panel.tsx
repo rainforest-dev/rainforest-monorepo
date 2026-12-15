@@ -10,6 +10,7 @@ import {
   useLatestView,
   usePageAgentChat,
   usePageWebMcp,
+  VIEW_EDIT_LABELS,
   WORKSPACE_LABELS,
 } from '@rainforest-dev/page-agent/react';
 import { registerTools } from '@ui-sdk/react/agent';
@@ -138,7 +139,11 @@ export default function LibraryAgentPanel({
               {t.closeView}
             </button>
           </div>
-          <PageAgentView view={view} />
+          <PageAgentView
+            view={view}
+            edit={fromPage ? undefined : chat.edit}
+            labels={VIEW_EDIT_LABELS[locale]}
+          />
         </section>
       )}
       <PageAgentChat chat={chat} labels={labels} className="min-h-96 flex-1" />

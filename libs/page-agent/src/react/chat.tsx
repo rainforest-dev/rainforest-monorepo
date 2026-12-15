@@ -27,6 +27,10 @@ export interface PageAgentChatLabels {
   working: string;
   /** The box's placeholder while a reply is on its way: the next question can be written. */
   draft?: string;
+  /** Before the name of the view part a message is about, as in "Only: Daily totals". */
+  about?: string;
+  /** Takes the picked part off the next message. */
+  unpick?: string;
   answeredBy: (model: string) => string;
   /** One line per tool name, shown when the agent used it; `actFailed` for a refused `act`. */
   tools: Readonly<Record<string, string | undefined>>;
@@ -51,7 +55,8 @@ function stepState(state: string): StepState {
 
 /** The time now, ticking each second while `running`. */
 function useNow(running: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
+  // Read in an effect, never while rendering: a prerendered page has no clock.
+  const [now, setNow] = useState(0);
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -159,6 +164,13 @@ export function PageAgentChat({
             <p className="text-muted-foreground mb-0.5 text-xs font-medium">
               {message.role === 'user' ? labels.you : labels.assistant}
             </p>
+            {message.metadata?.nodeName && (
+              <p data-about className="mb-1">
+                <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+                  {labels.about ?? '→'} {message.metadata.nodeName}
+                </span>
+              </p>
+            )}
             {message.parts.map((part, index) =>
               part.type === 'text' ? (
                 <div key={index} data-markdown className="break-words">
@@ -222,8 +234,26 @@ export function PageAgentChat({
           </p>
         )}
       </div>
+      {chat.picked && (
+        <p
+          data-picked
+          className="border-border flex items-center gap-2 border-t px-3 pt-2 text-xs"
+        >
+          <span className="bg-primary/10 text-primary min-w-0 truncate rounded-full px-2 py-0.5 font-medium">
+            {labels.about ?? '→'} {chat.picked.name}
+          </span>
+          <button
+            type="button"
+            aria-label={labels.unpick ?? 'Clear'}
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => chat.edit.pick(null)}
+          >
+            ✕
+          </button>
+        </p>
+      )}
       <form
-        className="border-border flex gap-2 border-t p-3"
+        className={`flex gap-2 p-3 ${chat.picked ? '' : 'border-border border-t'}`}
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           send(input);

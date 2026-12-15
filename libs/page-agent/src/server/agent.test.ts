@@ -10,7 +10,10 @@ import {
   contentAsData,
   pageAgentResponse,
   pageTools,
+  pickedNote,
   readAgentRequest,
+  renderPatchTool,
+  viewInConversation,
 } from './agent';
 
 const finish = (reason: 'stop' | 'tool-calls') =>
@@ -424,5 +427,89 @@ describe('contentAsData', () => {
     expect(contentAsData(toolContent([{ type: 'text', text: '[1]' }]))).toEqual(
       [1],
     );
+  });
+});
+
+describe('render_patch', () => {
+  const drawn = (root: unknown, patches: object[] = []): UIMessage[] => [
+    user('show me'),
+    {
+      id: 'a1',
+      role: 'assistant',
+      parts: [
+        {
+          type: 'tool-render',
+          toolCallId: 'r1',
+          state: 'output-available',
+          input: { title: 'T', root },
+          output: { shown: true },
+        },
+        ...patches,
+      ] as UIMessage['parts'],
+    },
+  ];
+  const view = {
+    type: 'section',
+    children: [
+      { type: 'h2', id: 'head', children: ['Totals'] },
+      { type: 'p', id: 'body', children: ['old'] },
+    ],
+  };
+  const run = (messages: UIMessage[], input: unknown) =>
+    (
+      renderPatchTool(messages) as {
+        execute: (input: unknown, options: unknown) => Promise<unknown>;
+      }
+    ).execute(input, { toolCallId: 'p', messages: [] });
+
+  it('changes one node of the last view, by id', async () => {
+    await expect(
+      run(drawn(view), { id: 'body', node: { type: 'p', children: ['new'] } }),
+    ).resolves.toEqual({ proposed: true });
+  });
+
+  it('names the ids there are when the id is not one of them', async () => {
+    await expect(
+      run(drawn(view), { id: 'chart', node: { type: 'p' } }),
+    ).rejects.toThrow('The ids in the view are: head, body.');
+  });
+
+  it('refuses a node the view could not draw, and a patch with no view', async () => {
+    await expect(
+      run(drawn(view), { id: 'body', node: { type: 'script' } }),
+    ).rejects.toThrow('call render_patch again');
+    await expect(
+      run([user('hi')], { id: 'body', node: { type: 'p' } }),
+    ).rejects.toThrow('Call render');
+  });
+
+  it('reads the view with the changes made since it was drawn', () => {
+    const tree = viewInConversation(
+      drawn(view, [
+        {
+          type: 'tool-render_patch',
+          toolCallId: 'p1',
+          state: 'output-available',
+          input: { id: 'body', node: { type: 'p', id: 'body2' } },
+          output: { proposed: true },
+        },
+      ]),
+    );
+    expect(JSON.stringify(tree)).toContain('body2');
+  });
+
+  it('tells the model which part of the view the person picked', async () => {
+    const read = await readAgentRequest(
+      new Request('https://library.test/api/agent', {
+        method: 'POST',
+        body: JSON.stringify({
+          messages: [{ ...user('make it bars'), metadata: { node: 'chart' } }],
+        }),
+      }),
+    );
+    expect(read.ok && read.messages[0]?.parts).toEqual([
+      { type: 'text', text: pickedNote('chart') },
+      { type: 'text', text: 'make it bars' },
+    ]);
   });
 });

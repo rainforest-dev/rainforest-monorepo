@@ -4,6 +4,7 @@ import {
   useLatestView,
   usePageAgentChat,
   usePageWebMcp,
+  VIEW_EDIT_LABELS,
 } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
@@ -150,7 +151,11 @@ export default function AgentLab({
                 {t.closeView}
               </Button>
             </div>
-            <PageAgentView view={view} />
+            <PageAgentView
+              view={view}
+              edit={fromPage ? undefined : chat.edit}
+              labels={VIEW_EDIT_LABELS[lang]}
+            />
           </section>
         )}
 

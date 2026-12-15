@@ -8,6 +8,7 @@ import {
   Suspense,
   useDeferredValue,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 
@@ -17,6 +18,8 @@ import {
   checkViewSpec,
   isHtmlTag,
   isReference,
+  nodeIds,
+  replaceNode,
   resolveValue,
   SCENE,
   type Scope,
@@ -38,7 +41,68 @@ export interface PageView {
   root: ViewNode;
   toolResults: readonly ToolResult[];
   phase?: ViewPhase;
+  /** Tool results for nodes swapped in later, by node id: their `$data` reads these. */
+  nodeData?: Readonly<Record<string, readonly ToolResult[]>>;
+  /** A change to one node that the person has not applied or turned down yet. */
+  proposal?: ViewProposal;
+  /** The id of a node the agent is rewriting right now. */
+  rewriting?: string;
 }
+
+/** A `render_patch` waiting for the person: the node it changes and what would go there. */
+export interface ViewProposal {
+  /** The tool call's id, which the person's answer is kept under. */
+  patch: string;
+  id: string;
+  node: ViewNode;
+  toolResults: readonly ToolResult[];
+}
+
+/** A node of the view the person picked, by its id, with the name it shows on the page. */
+export interface PickedNode {
+  id: string;
+  name: string;
+}
+
+/** How the person changes one part of a view: pick a node, then apply or keep a proposal. */
+export interface ViewEdit {
+  picked: PickedNode | null;
+  pick: (node: PickedNode | null) => void;
+  apply: () => void;
+  keep: () => void;
+}
+
+/** The strings around changing one part of a view. */
+export interface ViewEditLabels {
+  pick: string;
+  picking: string;
+  cancel: string;
+  proposal: string;
+  apply: string;
+  keep: string;
+  rewriting: string;
+}
+
+export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
+  zh: {
+    pick: '只改一塊',
+    picking: '點一塊要改的地方',
+    cancel: '取消',
+    proposal: '提案預覽',
+    apply: '套用',
+    keep: '保留原本的',
+    rewriting: '原本的・等候回覆',
+  },
+  en: {
+    pick: 'Change one part',
+    picking: 'Click the part to change',
+    cancel: 'Cancel',
+    proposal: 'Proposed change',
+    apply: 'Apply',
+    keep: 'Keep the old one',
+    rewriting: 'Current・waiting for the change',
+  },
+};
 
 export interface ToolResult {
   tool: string;
@@ -107,12 +171,22 @@ class NodeBoundary extends Component<
 const sketch = (key: string) =>
   createElement('span', { key, 'data-view-sketch': true });
 
+/** How a node of the view is marked, by id: picked, being rewritten, or a proposed change. */
+interface Marks {
+  picked?: string;
+  rewriting?: string;
+  proposal?: string;
+  /** Tool results for nodes swapped in after the view was drawn. */
+  data?: Readonly<Record<string, readonly ToolResult[]>>;
+}
+
 function drawNode(
   node: ViewNode | unknown,
   parts: Parts,
   scope: Scope,
   key: string,
   drawing: boolean,
+  marks: Marks = {},
 ): ReactNode {
   if (node === null || node === undefined) return null;
   if (typeof node === 'string' || typeof node === 'number') return node;
@@ -138,11 +212,14 @@ function drawNode(
     children?: unknown[];
   };
   if (typeof type !== 'string') return null;
+  const named = typeof id === 'string' && id ? id : null;
+  // A node swapped in later reads the tool results of its own time.
+  if (named && marks.data?.[named]) scope = { data: marks.data[named] };
   // A node the model named keeps its key wherever it moves, so a redraw keeps it and its state.
-  const own = typeof id === 'string' && id ? `#${id}` : key;
+  const own = named ? `#${named}` : key;
   const kids = (inner: Scope) =>
     (Array.isArray(children) ? children : []).map((child, i) =>
-      drawNode(child, parts, inner, `${own}.${i}`, drawing),
+      drawNode(child, parts, inner, `${own}.${i}`, drawing, marks),
     );
   if (type === '$each') {
     const items = resolveValue(props?.['items'], scope);
@@ -178,7 +255,20 @@ function drawNode(
   if (!component) return drawing ? sketch(own) : null;
   const element = createElement(
     component,
-    toProps(props && typeof props === 'object' ? props : {}, scope),
+    {
+      ...toProps(props && typeof props === 'object' ? props : {}, scope),
+      ...(named && {
+        'data-view-node': named,
+        'data-view-mark':
+          named === marks.proposal
+            ? 'proposal'
+            : named === marks.rewriting
+              ? 'rewriting'
+              : named === marks.picked
+                ? 'picked'
+                : undefined,
+      }),
+    } as Record<string, unknown>,
     ...kids(scope),
   );
   return createElement(
@@ -192,7 +282,28 @@ function drawNode(
  * What the agent rendered, drawn with the real ui-sdk parts in the page itself, so it takes the
  * page's theme and the agent can read and work its controls like the page's own.
  */
-export function PageAgentView({ view: given }: { view: PageView }) {
+/** The name a picked node shows on the page: its heading or label, else its id. */
+function nodeName(element: Element, id: string): string {
+  const text =
+    element.getAttribute('aria-label') ??
+    element.querySelector('h1,h2,h3,h4,h5,h6,caption,legend,figcaption')
+      ?.textContent ??
+    '';
+  return text.trim().slice(0, 40) || id;
+}
+
+export function PageAgentView({
+  view: given,
+  edit,
+  labels = VIEW_EDIT_LABELS.en,
+}: {
+  view: PageView;
+  /** Lets the person pick one node to change and answer proposed changes. */
+  edit?: ViewEdit;
+  labels?: ViewEditLabels;
+}) {
+  const [picking, setPicking] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
   // A view being written changes with every token; React draws the latest when it has time.
   const view = useDeferredValue(given);
   const [parts, setParts] = useState<Parts | null>(null);
@@ -204,24 +315,116 @@ export function PageAgentView({ view: given }: { view: PageView }) {
     };
   }, []);
   const phase = view.phase ?? 'done';
+  const { proposal } = view;
+  // A proposed change is drawn in place of the node it changes; the old one comes back on keep.
+  const root =
+    (proposal && replaceNode(view.root, proposal.id, proposal.node)) ||
+    view.root;
+  const pickable =
+    Boolean(edit) && phase === 'done' && nodeIds(view.root).length > 0;
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPicking(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picking]);
   // A finished view is checked whole before it is drawn. One still being written is drawn as far
   // as it goes, node by node, each checked as it is drawn; so is any view while the ui-sdk parts
   // are loading, with plain HTML drawn and each part's place outlined until they come.
-  if (phase === 'done' && checkViewSpec(view).length > 0) return null;
+  if (phase === 'done' && checkViewSpec({ ...view, root }).length > 0)
+    return null;
+  const button =
+    'border-input hover:bg-accent focus-visible:outline-ring h-7 rounded-md border px-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
   return (
-    <div
-      data-page-agent-view
-      data-phase={phase}
-      aria-busy={phase !== 'done'}
-      className="flex flex-col gap-3"
-    >
-      {drawNode(
-        view.root,
-        parts ?? {},
-        { data: view.toolResults },
-        'root',
-        phase !== 'done' || !parts,
+    <div className="flex flex-col gap-2">
+      {edit && (proposal || pickable) && (
+        <div
+          data-view-edit
+          data-agent-hidden
+          role="toolbar"
+          className="flex flex-wrap items-center gap-2 text-xs"
+        >
+          {proposal ? (
+            <>
+              <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium">
+                {labels.proposal}
+              </span>
+              <button
+                type="button"
+                className={`${button} bg-primary text-primary-foreground border-transparent`}
+                onClick={edit.apply}
+              >
+                {labels.apply}
+              </button>
+              <button type="button" className={button} onClick={edit.keep}>
+                {labels.keep}
+              </button>
+            </>
+          ) : picking ? (
+            <>
+              <span className="text-muted-foreground">{labels.picking}</span>
+              <button
+                type="button"
+                className={button}
+                onClick={() => setPicking(false)}
+              >
+                {labels.cancel}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={button}
+              aria-pressed={Boolean(edit.picked)}
+              onClick={() => {
+                edit.pick(null);
+                setPicking(true);
+              }}
+            >
+              {labels.pick}
+            </button>
+          )}
+          {view.rewriting && (
+            <span className="text-muted-foreground">{labels.rewriting}</span>
+          )}
+        </div>
       )}
+      <div
+        ref={frame}
+        data-page-agent-view
+        data-phase={phase}
+        data-picking={picking || undefined}
+        aria-busy={phase !== 'done' || Boolean(view.rewriting)}
+        className="flex flex-col gap-3"
+        onClickCapture={(event) => {
+          if (!picking || !edit) return;
+          const target = (event.target as Element).closest('[data-view-node]');
+          if (!target || !frame.current?.contains(target)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const id = target.getAttribute('data-view-node')!;
+          edit.pick({ id, name: nodeName(target, id) });
+          setPicking(false);
+        }}
+      >
+        {drawNode(
+          root,
+          parts ?? {},
+          { data: view.toolResults },
+          'root',
+          phase !== 'done' || !parts,
+          {
+            picked: edit?.picked?.id,
+            rewriting: view.rewriting,
+            proposal: proposal?.id,
+            data: proposal
+              ? { ...view.nodeData, [proposal.id]: proposal.toolResults }
+              : view.nodeData,
+          },
+        )}
+      </div>
     </div>
   );
 }

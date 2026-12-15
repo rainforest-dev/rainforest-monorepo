@@ -157,6 +157,8 @@ export const zh = {
       assistant: '助理',
       working: '處理中…',
       draft: '等候時可以先寫下一個問題',
+      about: '只改',
+      unpick: '不指定',
       answeredBy: '由 {{model}} 回答',
       tools: {
         snapshot: '讀了這一頁',
@@ -165,6 +167,7 @@ export const zh = {
         actFailed: '沒能調整頁面',
         search_library: '搜尋了圖書館',
         render: '做了一個畫面',
+        render_patch: '改了畫面的一塊',
         ui_sdk_docs: '查了元件文件',
         failed: '工具執行失敗',
       },

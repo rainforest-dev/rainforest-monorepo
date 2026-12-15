@@ -11,6 +11,7 @@ import {
   useLatestView,
   usePageAgentChat,
   usePageWebMcp,
+  VIEW_EDIT_LABELS,
 } from '@rainforest-dev/page-agent/react';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useMemo, useState } from 'react';
@@ -115,7 +116,11 @@ export function DeskApp() {
                     {t('desk.generated.close')}
                   </Button>
                 </div>
-                <PageAgentView view={view} />
+                <PageAgentView
+                  view={view}
+                  edit={fromPage ? undefined : chat.edit}
+                  labels={VIEW_EDIT_LABELS[locale]}
+                />
               </section>
             )}
             {failed && !dataset ? (
