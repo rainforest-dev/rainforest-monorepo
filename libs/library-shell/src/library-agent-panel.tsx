@@ -18,7 +18,13 @@ import {
   WORKSPACE_LABELS,
 } from '@rainforest-dev/page-agent/react';
 import { XIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 /** The library assistant's route on the hall, the same origin for every collection. */
 export const LIBRARY_AGENT_API = '/api/agent';
@@ -73,6 +79,30 @@ const WORDS: Record<LibraryLocale, PageAgentAppWords> = {
     },
   },
 };
+
+/**
+ * On a phone the panel is a sheet over the page's lower part, at one of three heights: a peek
+ * at the input, half the screen, or all of it under the bar.
+ */
+export const SHEET_DETENTS = ['peek', 'half', 'full'] as const;
+export type SheetDetent = (typeof SHEET_DETENTS)[number];
+const DETENT_HEIGHT: Record<SheetDetent, string> = {
+  peek: '32dvh',
+  half: '60dvh',
+  full: 'calc(100dvh - var(--library-top) - var(--library-tab-bar, 0px))',
+};
+
+/** The detent nearest a height in pixels, measured on the sheet as it is laid out here. */
+function nearestDetent(height: number, sheet: HTMLElement): SheetDetent {
+  const measured = SHEET_DETENTS.map((detent) => {
+    sheet.style.setProperty('--sheet', DETENT_HEIGHT[detent]);
+    return [detent, sheet.getBoundingClientRect().height] as const;
+  });
+  sheet.style.removeProperty('--sheet');
+  return measured.reduce((best, next) =>
+    Math.abs(next[1] - height) < Math.abs(best[1] - height) ? next : best,
+  )[0];
+}
 
 /** The page the panel opened on, as the chat shows it and tells the model. */
 function currentPage(): ChatPage {
@@ -131,6 +161,44 @@ export default function LibraryAgentPanel({
     if (viewId) onOpen();
   }, [viewId, onOpen]);
   const t = WORKSPACE_LABELS[locale];
+  const [detent, setDetent] = useState<SheetDetent>('half');
+  const sheet = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; height: number } | null>(null);
+  // Dragging the handle follows the finger, then settles on the nearest height; a tap steps
+  // to the next one, so the sheet works without a drag too.
+  const onHandleDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!sheet.current) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    drag.current = {
+      y: event.clientY,
+      height: sheet.current.getBoundingClientRect().height,
+    };
+  };
+  const onHandleMove = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!drag.current || !sheet.current) return;
+    const height = drag.current.height + drag.current.y - event.clientY;
+    sheet.current.style.setProperty(
+      '--sheet-drag',
+      `${Math.max(height, 80)}px`,
+    );
+  };
+  const onHandleUp = (event: PointerEvent<HTMLButtonElement>) => {
+    const start = drag.current;
+    drag.current = null;
+    if (!start || !sheet.current) return;
+    sheet.current.style.removeProperty('--sheet-drag');
+    const moved = start.y - event.clientY;
+    if (Math.abs(moved) < 6) {
+      setDetent(
+        (now) =>
+          SHEET_DETENTS[
+            (SHEET_DETENTS.indexOf(now) + 1) % SHEET_DETENTS.length
+          ]!,
+      );
+      return;
+    }
+    setDetent(nearestDetent(start.height + moved, sheet.current));
+  };
   const labels = pageAgentLabels(locale, WORDS[locale]);
 
   return (
@@ -146,16 +214,42 @@ export default function LibraryAgentPanel({
         }}
       />
       <div
+        ref={sheet}
         data-library-agent
+        data-detent={detent}
         hidden={!open}
-        className="bg-background border-border top-(--library-top,0px) bottom-(--library-tab-bar,0px) fixed inset-x-0 z-40 flex flex-col gap-3 overflow-y-auto border-l p-3 font-sans shadow-xl sm:left-auto sm:w-[30rem]"
+        style={{ '--sheet-height': DETENT_HEIGHT[detent] } as CSSProperties}
+        className="bg-background border-border top-(--library-top,0px) bottom-(--library-tab-bar,0px) max-sm:h-(--sheet-drag,var(--sheet,var(--sheet-height))) fixed inset-x-0 z-40 flex flex-col gap-3 overflow-y-auto border-l p-3 font-sans shadow-xl max-sm:top-auto max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t max-sm:pt-1 sm:left-auto sm:w-[30rem]"
       >
-        <div className="flex justify-end">
+        <div className="relative flex justify-end max-sm:justify-center">
+          <button
+            type="button"
+            data-sheet-handle
+            aria-label={
+              locale === 'zh'
+                ? '調整助理的高度'
+                : "Change the assistant's height"
+            }
+            onPointerDown={onHandleDown}
+            onPointerMove={onHandleMove}
+            onPointerUp={onHandleUp}
+            onPointerCancel={() => {
+              drag.current = null;
+              sheet.current?.style.removeProperty('--sheet-drag');
+            }}
+            className="flex h-8 w-24 shrink-0 touch-none items-center justify-center sm:hidden"
+          >
+            <span
+              aria-hidden
+              className="bg-muted-foreground/40 h-1 w-10 rounded-full"
+            />
+          </button>
+
           <button
             type="button"
             onClick={onClose}
             aria-label={locale === 'zh' ? '關閉助理' : 'Close the assistant'}
-            className="hover:bg-accent focus-visible:outline-ring inline-flex size-8 items-center justify-center rounded-md focus-visible:outline-2"
+            className="hover:bg-accent focus-visible:outline-ring inline-flex size-8 items-center justify-center rounded-md focus-visible:outline-2 max-sm:absolute max-sm:right-0 max-sm:top-0"
           >
             <XIcon className="size-4" aria-hidden />
           </button>
@@ -191,7 +285,7 @@ export default function LibraryAgentPanel({
         <PageAgentChat
           chat={chat}
           labels={labels}
-          className="min-h-96 flex-1"
+          className="min-h-96 flex-1 max-sm:min-h-0"
         />
       </div>
     </>

@@ -100,3 +100,32 @@ test.describe('the library assistant in the bar', () => {
     await expect(panel.locator('[data-page-chip]')).toBeVisible();
   });
 });
+
+test.describe('the library assistant on a dual-screen device', () => {
+  test.use({ viewport: { width: 1902, height: 537 } });
+
+  test('takes the right screen, with the input at the top', async ({
+    page,
+  }) => {
+    // Chromium's emulation of a fold down the middle, as a Surface Duo held open reports it.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1902,
+      height: 537,
+      deviceScaleFactor: 1,
+      mobile: false,
+      displayFeature: { orientation: 'vertical', offset: 951, maskLength: 0 },
+    });
+    await page.goto('/');
+    await page.locator('[data-library-agent-toggle]').click();
+    const panel = page.locator('[data-library-agent]');
+    const box = (await panel.boundingBox())!;
+    expect(Math.round(box.x)).toBe(951);
+    expect(Math.round(box.width)).toBe(951);
+    const input = panel.getByRole('textbox', { name: '傳訊息給助理' });
+    const title = panel.getByRole('heading', { name: '助理' });
+    expect((await input.boundingBox())!.y).toBeLessThan(
+      (await title.boundingBox())!.y,
+    );
+  });
+});

@@ -27,3 +27,30 @@
 :root:not(:has(#library-sidebar)) [data-library-sidebar-toggle] {
   display: none;
 }
+
+/* A dual-screen device held open (a Surface Duo, a fold unfolded sideways): the assistant
+   takes the right screen under the bar, the page stays on the left, and the chat's input,
+   with its chips, moves to the top of its column, where the thumb on that screen reaches it.
+   Outside any layer, so it beats the panel's own position utilities. */
+@media (horizontal-viewport-segments: 2) {
+  [data-library-agent] {
+    top: var(--library-top);
+    bottom: 0;
+    left: env(viewport-segment-left 1 0);
+    width: env(viewport-segment-width 1 0);
+    height: auto;
+    border-radius: 0;
+  }
+  [data-library-agent] [data-sheet-handle] {
+    display: none;
+  }
+  [data-library-agent]
+    [data-page-agent-chat]
+    > :is([data-page-chip], [data-picked]) {
+    order: -1;
+  }
+  [data-library-agent] [data-page-agent-chat] > form {
+    order: -1;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
