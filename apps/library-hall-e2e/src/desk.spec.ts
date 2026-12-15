@@ -125,6 +125,23 @@ test.describe('the desk', () => {
       '海的地圖',
     ]);
     await expect(chat(page)).toContainText('早報做好了。');
+    // The steps fold into one footprint line that points at the view.
+    const print = chat(page).locator('[data-footprint]').last();
+    await expect(print.locator('[data-footprint-summary]')).toHaveText(
+      '做了一個畫面',
+    );
+    await expect(
+      chat(page).getByRole('button', { name: '看畫面 →' }),
+    ).toBeVisible();
+    // Any named part can be asked about straight from the view.
+    await drawn.locator('[data-view-node="lede"]').hover();
+    await page.locator('[data-view-ask]').click();
+    await expect(chat(page).locator('[data-picked]')).toContainText(
+      '關於 lede',
+    );
+    await expect(
+      chat(page).getByRole('textbox', { name: '傳訊息給助理' }),
+    ).toBeFocused();
   });
 
   test('the reader picks one part of a view, and the assistant proposes a change to it alone', async ({
@@ -143,7 +160,7 @@ test.describe('the desk', () => {
       await lede.click();
       await expect(lede).toHaveAttribute('data-view-mark', 'picked');
       await expect(chat(page).locator('[data-picked]')).toContainText(
-        '只改 lede',
+        '關於 lede',
       );
       await ask(page, '這段改短一點');
     };

@@ -163,9 +163,10 @@ export const en: Translation<typeof zh> = {
       assistant: 'Assistant',
       working: 'Working…',
       draft: 'Write your next question while you wait',
-      about: 'Only:',
+      about: 'About:',
       unpick: 'Clear',
       retry: 'Try again',
+      showView: 'See the view →',
       answeredBy: 'Answered by {{model}}',
       tools: {
         snapshot: 'Read the page',

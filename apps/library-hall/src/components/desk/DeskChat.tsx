@@ -38,6 +38,7 @@ export function DeskChat({
         about: t('desk.chat.about'),
         unpick: t('desk.chat.unpick'),
         retry: t('desk.chat.retry'),
+        showView: t('desk.chat.showView'),
         answeredBy: (model) => t('desk.chat.answeredBy', { model }),
         tools: t('desk.chat.tools', { returnObjects: true }) as Record<
           string,

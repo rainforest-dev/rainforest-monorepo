@@ -88,6 +88,8 @@ export interface ViewEditLabels {
   rewriting: string;
   failed: string;
   retry: string;
+  /** On a part of the view: ask the assistant about it. */
+  ask: string;
 }
 
 export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
@@ -101,6 +103,7 @@ export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
     rewriting: '原本的・等候回覆',
     failed: '這次沒有完成，畫面保留上一版。',
     retry: '再試一次',
+    ask: '問這塊',
   },
   en: {
     pick: 'Change one part',
@@ -112,6 +115,7 @@ export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
     rewriting: 'Current・waiting for the change',
     failed: 'This one did not finish; the last view stands.',
     retry: 'Try again',
+    ask: 'Ask about this',
   },
 };
 
@@ -315,7 +319,30 @@ export function PageAgentView({
 }) {
   const [picking, setPicking] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   useRelayout(frame);
+  // The part under the pointer or focus, with an "ask about this" button on its corner.
+  const [near, setNear] = useState<{
+    id: string;
+    name: string;
+    top: number;
+    right: number;
+  } | null>(null);
+  const reach = (target: EventTarget | null) => {
+    const node =
+      target instanceof Element ? target.closest('[data-view-node]') : null;
+    const root = frame.current;
+    if (!node || !root?.contains(node)) return;
+    const box = node.getBoundingClientRect();
+    const outer = (wrap.current ?? root).getBoundingClientRect();
+    const id = node.getAttribute('data-view-node')!;
+    setNear({
+      id,
+      name: nodeName(node, id),
+      top: box.top - outer.top,
+      right: outer.right - box.right,
+    });
+  };
   // A view being written changes with every token; React draws the latest when it has time.
   const view = useDeferredValue(given);
   const [parts, setParts] = useState<Parts | null>(null);
@@ -351,7 +378,11 @@ export function PageAgentView({
   const button =
     'border-input hover:bg-accent focus-visible:outline-ring h-7 rounded-md border px-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      ref={wrap}
+      className="relative flex flex-col gap-2"
+      onPointerLeave={() => setNear(null)}
+    >
       {edit && stage === 'failed' && (
         <div
           role="status"
@@ -419,8 +450,28 @@ export function PageAgentView({
           )}
         </div>
       )}
+      {edit && pickable && near && !picking && (
+        <button
+          type="button"
+          data-view-ask
+          data-agent-hidden
+          className="bg-primary text-primary-foreground absolute z-10 rounded-full px-2 py-0.5 text-xs shadow-sm"
+          style={{ top: near.top, right: near.right }}
+          onClick={() => {
+            edit.pick({ id: near.id, name: near.name });
+            setNear(null);
+            document
+              .querySelector<HTMLElement>('[data-page-agent-chat] input')
+              ?.focus();
+          }}
+        >
+          {labels.ask}
+        </button>
+      )}
       <div
         ref={frame}
+        onPointerOver={(event) => reach(event.target)}
+        onFocus={(event) => reach(event.target)}
         data-page-agent-view
         data-phase={phase}
         data-generation={stage}

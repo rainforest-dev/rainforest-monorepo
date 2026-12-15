@@ -157,9 +157,10 @@ export const zh = {
       assistant: '助理',
       working: '處理中…',
       draft: '等候時可以先寫下一個問題',
-      about: '只改',
+      about: '關於',
       unpick: '不指定',
       retry: '再試一次',
+      showView: '看畫面 →',
       answeredBy: '由 {{model}} 回答',
       tools: {
         snapshot: '讀了這一頁',

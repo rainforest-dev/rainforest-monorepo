@@ -354,7 +354,7 @@ function pickedNode(message: Partial<UIMessage>): string | null {
 
 /** What the model reads of the person's pick: which part of the view the message is about. */
 export const pickedNote = (id: string): string =>
-  `(The person picked the part of the view with id ${JSON.stringify(id)}: this message is about that part, and only it should change.)`;
+  `(The person picked the part of the view with id ${JSON.stringify(id)}: this message is about that part, and if it asks for a change, only that part should change.)`;
 
 /**
  * The body as text, read a chunk at a time and dropped the moment it passes `limit` bytes, so a

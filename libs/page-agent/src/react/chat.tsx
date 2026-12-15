@@ -6,7 +6,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import { type StepState, stepState } from './generation';
-import type { usePageAgentChat } from './use-page-agent';
+import type { PageAgentMessage, usePageAgentChat } from './use-page-agent';
 
 /** Every string the chat panel shows, in the page's language. */
 export interface PageAgentChatLabels {
@@ -34,6 +34,8 @@ export interface PageAgentChatLabels {
   unpick?: string;
   /** Asks for a failed reply again. */
   retry?: string;
+  /** On a run of steps that drew a view: takes the reader to it. */
+  showView?: string;
   answeredBy: (model: string) => string;
   /** One line per tool name, shown when the agent used it; `actFailed` for a refused `act`. */
   tools: Readonly<Record<string, string | undefined>>;
@@ -90,6 +92,19 @@ export function PageAgentChat({
     return state === 'running' || spent >= 1000 ? clock(spent) : null;
   };
   const since = chat.timing.since;
+  // How long a run of steps took, first start to last end (or now, while one runs).
+  const footprintTime = (parts: readonly { toolCallId: string }[]) => {
+    const times = parts
+      .map((part) => chat.timing.steps.get(part.toolCallId))
+      .filter((time) => time !== undefined);
+    if (times.length === 0) return null;
+    const start = Math.min(...times.map((time) => time.start));
+    const running = times.some((time) => time.end === undefined);
+    const end = running
+      ? Math.max(now, start)
+      : Math.max(...times.map((time) => time.end!));
+    return running || end - start >= 1000 ? clock(end - start) : null;
+  };
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -114,6 +129,7 @@ export function PageAgentChat({
   return (
     <aside
       aria-label={labels.title}
+      data-page-agent-chat
       data-agent-hidden
       className={`border-border bg-card text-card-foreground flex max-h-[34rem] min-h-80 flex-col rounded-xl border ${className}`}
     >
@@ -158,24 +174,31 @@ export function PageAgentChat({
                 </span>
               </p>
             )}
-            {message.parts.map((part, index) =>
-              part.type === 'text' ? (
+            {segments(message.parts).map((segment, index) =>
+              segment.kind === 'text' ? (
                 <div key={index} data-markdown className="break-words">
-                  <Markdown remarkPlugins={[remarkGfm]}>{part.text}</Markdown>
+                  <Markdown remarkPlugins={[remarkGfm]}>
+                    {segment.text}
+                  </Markdown>
                 </div>
-              ) : isToolUIPart(part) ? (
-                <Step
-                  key={part.toolCallId}
-                  tool={getToolName(part)}
-                  state={states.get(part.toolCallId) ?? stepState(part.state)}
-                  time={stepTime(
-                    part.toolCallId,
-                    states.get(part.toolCallId) ?? stepState(part.state),
-                  )}
-                >
-                  {toolLine(getToolName(part), part)}
-                </Step>
-              ) : null,
+              ) : (
+                <Footprint
+                  key={segment.steps[0]!.toolCallId}
+                  steps={segment.steps.map((part) => {
+                    const state =
+                      states.get(part.toolCallId) ?? stepState(part.state);
+                    return {
+                      id: part.toolCallId,
+                      tool: getToolName(part),
+                      state,
+                      line: toolLine(getToolName(part), part),
+                      time: stepTime(part.toolCallId, state),
+                    };
+                  })}
+                  span={footprintTime(segment.steps)}
+                  showView={labels.showView}
+                />
+              ),
             )}
             {message.metadata?.model && (
               <p
@@ -325,5 +348,120 @@ function Step({
         </span>
       )}
     </p>
+  );
+}
+
+type MessagePart = PageAgentMessage['parts'][number];
+type ToolPart = Extract<MessagePart, { toolCallId: string }>;
+
+/** A message as text and runs of tool calls: each run is drawn as one footprint line. */
+function segments(
+  parts: readonly MessagePart[],
+): ({ kind: 'text'; text: string } | { kind: 'steps'; steps: ToolPart[] })[] {
+  const out: (
+    { kind: 'text'; text: string } | { kind: 'steps'; steps: ToolPart[] }
+  )[] = [];
+  for (const part of parts) {
+    if (part.type === 'text') out.push({ kind: 'text', text: part.text });
+    else if (isToolUIPart(part)) {
+      const last = out.at(-1);
+      if (last?.kind === 'steps') last.steps.push(part as ToolPart);
+      else out.push({ kind: 'steps', steps: [part as ToolPart] });
+    }
+  }
+  return out;
+}
+
+const VIEW_TOOLS = new Set(['render', 'render_patch']);
+
+/**
+ * A run of tool calls as one line of footprints, what the agent did and for how long, opened to
+ * each step on demand, and opened by itself when a step failed.
+ */
+function Footprint({
+  steps,
+  span,
+  showView,
+}: {
+  steps: {
+    id: string;
+    tool: string;
+    state: StepState;
+    line: string;
+    time: string | null;
+  }[];
+  span: string | null;
+  showView?: string;
+}) {
+  const failed = steps.some((step) => step.state === 'failed');
+  const running = steps.some((step) => step.state === 'running');
+  const counts = new Map<string, number>();
+  for (const step of steps)
+    counts.set(step.line, (counts.get(step.line) ?? 0) + 1);
+  const summary = [...counts]
+    .map(([line, n]) => (n > 1 ? `${line} ×${n}` : line))
+    .join('・');
+  const drew = steps.some(
+    (step) => VIEW_TOOLS.has(step.tool) && step.state === 'done',
+  );
+  return (
+    <>
+      <details
+        data-footprint
+        data-state={failed ? 'failed' : running ? 'running' : 'done'}
+        open={failed || undefined}
+        className="group my-1"
+      >
+        <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 text-xs">
+          <span
+            aria-hidden
+            className={`inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-[0.6rem] leading-none ${
+              failed
+                ? 'bg-destructive/15 text-destructive'
+                : running
+                  ? 'border-primary border motion-safe:animate-pulse'
+                  : 'bg-success/15 text-success'
+            }`}
+          >
+            {failed ? '✕' : running ? '' : '✓'}
+          </span>
+          <span data-footprint-summary className="min-w-0 flex-1 truncate">
+            {summary}
+          </span>
+          {span && <span className="tabular-nums opacity-70">{span}</span>}
+          <span aria-hidden className="opacity-60 group-open:rotate-90">
+            ›
+          </span>
+        </summary>
+        <div className="border-border ml-1.5 mt-1 border-l pl-3">
+          {steps.map((step) => (
+            <Step
+              key={step.id}
+              tool={step.tool}
+              state={step.state}
+              time={step.time}
+            >
+              {step.line}
+            </Step>
+          ))}
+        </div>
+      </details>
+      {drew && showView && (
+        <button
+          type="button"
+          data-show-view
+          className="border-border hover:bg-accent mb-1 rounded-md border px-2 py-1 text-xs"
+          onClick={() => {
+            const view = document.querySelector<HTMLElement>(
+              '[data-generated-view]',
+            );
+            view?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            view?.focus({ preventScroll: true });
+          }}
+        >
+          {showView}
+        </button>
+      )}
+    </>
   );
 }

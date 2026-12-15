@@ -136,4 +136,54 @@ describe('PageAgentChat', () => {
     expect(clock(0)).toBe('0:00');
     expect(clock(65_400)).toBe('1:05');
   });
+
+  it('folds a run of steps into one footprint line, opened by itself on a failure', () => {
+    const tool = (name: string, id: string, state: string) => ({
+      type: `tool-${name}`,
+      toolCallId: id,
+      state,
+      input: {},
+      ...(state === 'output-error' ? { errorText: 'no' } : { output: {} }),
+    });
+    const messages = [
+      { id: 'u', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
+      {
+        id: 'a',
+        role: 'assistant',
+        parts: [
+          tool('search', 's1', 'output-available'),
+          tool('search', 's2', 'output-available'),
+          tool('render', 'r1', 'output-available'),
+          { type: 'text', text: 'Here.' },
+          tool('query', 'q1', 'output-error'),
+        ],
+      },
+    ] as unknown as UIMessage[];
+    const chat = {
+      messages,
+      models: [],
+      off: false,
+      busy: false,
+      tooLong: false,
+      limited: false,
+      error: undefined,
+      generation: generationState({ messages, busy: false, view: null }),
+      timing: { since: null, steps: new Map() },
+      send: () => true,
+    } as unknown as ReturnType<typeof usePageAgentChat>;
+    const { container } = render(<PageAgentChat chat={chat} labels={labels} />);
+    const prints = [
+      ...container.querySelectorAll<HTMLDetailsElement>('[data-footprint]'),
+    ];
+    expect(prints).toHaveLength(2);
+    expect(
+      prints[0]!.querySelector('[data-footprint-summary]')?.textContent,
+    ).toBe('search ×2・render');
+    expect(prints[0]!.open).toBe(false);
+    expect(container.querySelector('[data-show-view]')?.textContent).toBe(
+      'showView',
+    );
+    expect(prints[1]!.open).toBe(true);
+    expect(prints[1]!.dataset.state).toBe('failed');
+  });
 });
