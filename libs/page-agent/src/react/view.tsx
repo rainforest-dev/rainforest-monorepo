@@ -26,6 +26,8 @@ import {
   UI_SDK_PART_NAMES,
   type ViewNode,
 } from '../view/spec';
+import type { GenerationStage } from './generation';
+import { useRelayout } from './motion';
 
 /**
  * Where a view is in its making. `drawing`: the model is still writing it, and the page draws
@@ -70,6 +72,9 @@ export interface ViewEdit {
   pick: (node: PickedNode | null) => void;
   apply: () => void;
   keep: () => void;
+  /** Where the generation is; `failed` shows that the last good view still stands. */
+  stage?: GenerationStage;
+  retry?: () => void;
 }
 
 /** The strings around changing one part of a view. */
@@ -81,6 +86,8 @@ export interface ViewEditLabels {
   apply: string;
   keep: string;
   rewriting: string;
+  failed: string;
+  retry: string;
 }
 
 export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
@@ -92,6 +99,8 @@ export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
     apply: '套用',
     keep: '保留原本的',
     rewriting: '原本的・等候回覆',
+    failed: '這次沒有完成，畫面保留上一版。',
+    retry: '再試一次',
   },
   en: {
     pick: 'Change one part',
@@ -101,6 +110,8 @@ export const VIEW_EDIT_LABELS: Record<'zh' | 'en', ViewEditLabels> = {
     apply: 'Apply',
     keep: 'Keep the old one',
     rewriting: 'Current・waiting for the change',
+    failed: 'This one did not finish; the last view stands.',
+    retry: 'Try again',
   },
 };
 
@@ -304,6 +315,7 @@ export function PageAgentView({
 }) {
   const [picking, setPicking] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  useRelayout(frame);
   // A view being written changes with every token; React draws the latest when it has time.
   const view = useDeferredValue(given);
   const [parts, setParts] = useState<Parts | null>(null);
@@ -322,6 +334,7 @@ export function PageAgentView({
     view.root;
   const pickable =
     Boolean(edit) && phase === 'done' && nodeIds(view.root).length > 0;
+  const stage = edit?.stage ?? (phase === 'done' ? 'idle' : phase);
   useEffect(() => {
     if (!picking) return;
     const onKey = (event: KeyboardEvent) => {
@@ -339,6 +352,21 @@ export function PageAgentView({
     'border-input hover:bg-accent focus-visible:outline-ring h-7 rounded-md border px-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
   return (
     <div className="flex flex-col gap-2">
+      {edit && stage === 'failed' && (
+        <div
+          role="status"
+          data-view-failed
+          data-agent-hidden
+          className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs"
+        >
+          <span>{labels.failed}</span>
+          {edit.retry && (
+            <button type="button" className={button} onClick={edit.retry}>
+              {labels.retry}
+            </button>
+          )}
+        </div>
+      )}
       {edit && (proposal || pickable) && (
         <div
           data-view-edit
@@ -395,6 +423,7 @@ export function PageAgentView({
         ref={frame}
         data-page-agent-view
         data-phase={phase}
+        data-generation={stage}
         data-picking={picking || undefined}
         aria-busy={phase !== 'done' || Boolean(view.rewriting)}
         className="flex flex-col gap-3"

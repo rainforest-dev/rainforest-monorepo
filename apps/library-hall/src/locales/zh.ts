@@ -159,6 +159,7 @@ export const zh = {
       draft: '等候時可以先寫下一個問題',
       about: '只改',
       unpick: '不指定',
+      retry: '再試一次',
       answeredBy: '由 {{model}} 回答',
       tools: {
         snapshot: '讀了這一頁',

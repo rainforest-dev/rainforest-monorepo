@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { NOT_VIEW_DATA, replaceNode, type ViewNode } from '../view/spec';
+import { generationState } from './generation';
 import { sweepPage } from './presence';
 import { trimPageReads } from './trim';
 import {
@@ -224,6 +225,7 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     stop,
     status,
     error,
+    regenerate,
   } = useChat<PageAgentMessage>({
     transport,
     sendAutomaticallyWhen: resendAfterPageTools,
@@ -262,7 +264,45 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     if (patch) setAnswers((all) => ({ ...all, [patch]: choice }));
   };
   const view = latest && latest.id !== closed ? latest : null;
+  const generation = useMemo(
+    () =>
+      generationState({
+        messages,
+        busy,
+        view: latest,
+        error,
+        limited,
+        tooLong,
+      }),
+    [messages, busy, latest, error, limited, tooLong],
+  );
+  // When the reply began and when each step started and ended, kept from effects and events
+  // only: a prerendered page has no clock.
+  const timing = useRef({
+    since: null as number | null,
+    steps: new Map<string, { start: number; end?: number }>(),
+  });
+  useEffect(() => {
+    const now = Date.now();
+    if (!busy) timing.current.since = null;
+    else timing.current.since ??= now;
+    for (const step of generation.steps) {
+      const known = timing.current.steps.get(step.id);
+      if (!known)
+        timing.current.steps.set(
+          step.id,
+          step.state === 'running' ? { start: now } : { start: now, end: now },
+        );
+      else if (step.state !== 'running') known.end ??= now;
+    }
+  }, [busy, generation.steps]);
   const off = models !== null && models.length === 0;
+  const retry = () => {
+    if (busy || tooLong) return;
+    setLimited(false);
+    turn.current = new AbortController();
+    void regenerate();
+  };
   const ready = models !== null && !off && !busy && !tooLong;
 
   return {
@@ -278,6 +318,10 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
     limited,
     /** The latest thing the agent rendered, until the reader closes it. */
     view,
+    /** Where the agent is with what it makes: what the chat's progress and the motion read. */
+    generation,
+    /** When the reply and each of its steps began and ended (`Date.now()`), once seen. */
+    timing: timing.current,
     closeView() {
       if (latest) setClosed(latest.id);
     },
@@ -289,6 +333,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       pick: setPicked,
       apply: () => answer('apply'),
       keep: () => answer('keep'),
+      stage: generation.stage,
+      retry: () => retry(),
     } satisfies ViewEdit,
     error: tooLong || limited ? undefined : error,
     send(text: string) {
@@ -304,6 +350,8 @@ export function usePageAgentChat({ api, agent }: PageAgentChatOptions) {
       setPicked(null);
       return true;
     },
+    /** Asks for the last reply again, after it failed. */
+    retry,
     stop() {
       turn.current.abort();
       void stop();

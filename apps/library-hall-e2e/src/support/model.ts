@@ -104,6 +104,16 @@ export function scriptedReply(messages: ChatMessage[]): Reply {
     return { text: '我把館藏疊成兩根會轉的柱子。' };
   }
 
+  if (/拼錯|misspelt/i.test(request)) {
+    // A view the server refuses, and no repair: the reply ends with the last good view standing.
+    if (answers.length === 0)
+      return {
+        tool: 'render',
+        input: { title: '拼錯', root: { type: 'Metre', props: {} } },
+      };
+    return { text: '這次沒畫成。' };
+  }
+
   if (request.includes('with id "lede"')) {
     // The person picked the paper's lede: change only it.
     if (answers.length === 0)

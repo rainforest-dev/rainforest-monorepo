@@ -1,5 +1,7 @@
 import { type AgentAction, createAgent } from '@ui-sdk/react/agent';
 
+import { quiet } from './motion';
+
 /**
  * The agent made visible on the page: a cursor that goes to what it works, a ripple where it
  * presses, and a line that sweeps the page as it reads it. Each is drawn for a real tool call,
@@ -8,10 +10,6 @@ import { type AgentAction, createAgent } from '@ui-sdk/react/agent';
 
 const LAYER = 'data-agent-presence';
 const MOVE_MS = 420;
-
-const quiet = (): boolean =>
-  typeof matchMedia !== 'function' ||
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 

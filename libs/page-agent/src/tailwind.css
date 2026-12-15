@@ -206,6 +206,12 @@
   initial-value: 0deg;
 }
 
+/*
+ * The motion layer of generated views. Every motion keys on the generation state
+ * (data-generation, data-phase) or a node's mark (data-view-mark, data-view-moved), set by
+ * PageAgentView; useRelayout moves nodes to their new place. Under prefers-reduced-motion
+ * nothing below moves.
+ */
 @layer components {
   [data-page-agent-view] {
     position: relative;
@@ -275,6 +281,16 @@
   }
   [data-page-agent-view][data-phase='refused']::before {
     background: var(--destructive);
+  }
+
+  /* Relayout: a node gliding to its new place rides above its neighbours. */
+  [data-view-moved] {
+    position: relative;
+    z-index: 1;
+  }
+  /* Failure and recovery: the last good view stands, set back a little, until a retry. */
+  [data-page-agent-view][data-generation='failed'] {
+    opacity: 0.85;
   }
 
   /* Changing one part: the part picked, the one being rewritten, and a proposed change. */

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
+import type { UIMessage } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { clock, PageAgentChat, type PageAgentChatLabels } from './chat';
+import { generationState } from './generation';
 import type { usePageAgentChat } from './use-page-agent';
 
 const labels = new Proxy({ tools: {}, suggestions: [] } as object, {
@@ -35,6 +37,8 @@ describe('PageAgentChat', () => {
       tooLong: false,
       limited: false,
       error: undefined,
+      generation: { stage: 'idle', busy: false, steps: [], view: null },
+      timing: { since: null, steps: new Map() },
       send: () => true,
     } as unknown as ReturnType<typeof usePageAgentChat>;
     render(<PageAgentChat chat={chat} labels={labels} />);
@@ -47,30 +51,29 @@ describe('PageAgentChat', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  const busyChat = (state: string) =>
-    ({
-      messages: [
-        { id: 'u', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
-        {
-          id: 'a',
-          role: 'assistant',
-          parts: [
-            {
-              type: 'tool-snapshot',
-              toolCallId: 's1',
-              state: 'output-available',
-              input: {},
-              output: {},
-            },
-            {
-              type: 'tool-query',
-              toolCallId: 'q1',
-              state,
-              input: {},
-            },
-          ],
-        },
-      ],
+  const busyChat = (
+    state: string,
+    timing: ReturnType<typeof usePageAgentChat>['timing'],
+  ) => {
+    const messages = [
+      { id: 'u', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
+      {
+        id: 'a',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-snapshot',
+            toolCallId: 's1',
+            state: 'output-available',
+            input: {},
+            output: {},
+          },
+          { type: 'tool-query', toolCallId: 'q1', state, input: {} },
+        ],
+      },
+    ] as unknown as UIMessage[];
+    return {
+      messages,
       models: [],
       off: false,
       busy: true,
@@ -78,13 +81,27 @@ describe('PageAgentChat', () => {
       tooLong: false,
       limited: false,
       error: undefined,
+      generation: generationState({ messages, busy: true, view: null }),
+      timing,
       send: () => false,
-    }) as unknown as ReturnType<typeof usePageAgentChat>;
+    } as unknown as ReturnType<typeof usePageAgentChat>;
+  };
 
   it('ticks finished steps, times the running one and the whole wait', () => {
     vi.useFakeTimers();
+    const start = Date.now();
+    const timing = {
+      since: start,
+      steps: new Map<string, { start: number; end?: number }>([
+        ['s1', { start, end: start }],
+        ['q1', { start }],
+      ]),
+    };
     const { container, rerender } = render(
-      <PageAgentChat chat={busyChat('input-available')} labels={labels} />,
+      <PageAgentChat
+        chat={busyChat('input-available', timing)}
+        labels={labels}
+      />,
     );
     const step = (tool: string) =>
       container.querySelector(`[data-tool="${tool}"]`)!
@@ -96,8 +113,12 @@ describe('PageAgentChat', () => {
       '0:03',
     );
     expect(screen.getByRole('status').textContent).toContain('0:03');
+    timing.steps.get('q1')!.end = start + 3000;
     rerender(
-      <PageAgentChat chat={busyChat('output-available')} labels={labels} />,
+      <PageAgentChat
+        chat={busyChat('output-available', timing)}
+        labels={labels}
+      />,
     );
     act(() => vi.advanceTimersByTime(5000));
     expect(step('query').dataset.step).toBe('done');

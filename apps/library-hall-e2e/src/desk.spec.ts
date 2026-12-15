@@ -171,6 +171,28 @@ test.describe('the desk', () => {
     await expect(lede).not.toHaveAttribute('data-view-mark');
   });
 
+  test('a view the model could not finish leaves the last good one standing, with a retry', async ({
+    page,
+  }) => {
+    await ask(page, '幫我做一份早報');
+    const drawn = page.locator('[data-generated-view] [data-page-agent-view]');
+    await expect(drawn).toHaveAttribute('data-generation', 'idle');
+    await ask(page, '畫一個拼錯的元件');
+    await expect(chat(page)).toContainText('這次沒畫成。');
+    await expect(drawn).toHaveAttribute('data-generation', 'failed');
+    await expect(
+      drawn.getByRole('heading', { name: '今日早報' }),
+    ).toBeVisible();
+    const failed = page.locator('[data-view-failed]');
+    await expect(failed).toContainText('這次沒有完成，畫面保留上一版。');
+    // A retry asks again; the scripted model fails the same way, and the paper still stands.
+    await failed.getByRole('button', { name: '再試一次' }).click();
+    await expect(drawn).toHaveAttribute('data-generation', 'failed');
+    await expect(
+      drawn.getByRole('heading', { name: '今日早報' }),
+    ).toBeVisible();
+  });
+
   test('the assistant draws a 3D scene with three.js parts', async ({
     page,
   }) => {

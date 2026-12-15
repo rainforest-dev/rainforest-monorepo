@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+import { type StepState, stepState } from './generation';
 import type { usePageAgentChat } from './use-page-agent';
 
 /** Every string the chat panel shows, in the page's language. */
@@ -31,6 +32,8 @@ export interface PageAgentChatLabels {
   about?: string;
   /** Takes the picked part off the next message. */
   unpick?: string;
+  /** Asks for a failed reply again. */
+  retry?: string;
   answeredBy: (model: string) => string;
   /** One line per tool name, shown when the agent used it; `actFailed` for a refused `act`. */
   tools: Readonly<Record<string, string | undefined>>;
@@ -41,16 +44,6 @@ export interface PageAgentChatLabels {
 export function clock(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-type StepState = 'running' | 'done' | 'failed';
-
-function stepState(state: string): StepState {
-  return state === 'output-error'
-    ? 'failed'
-    : state === 'output-available'
-      ? 'done'
-      : 'running';
 }
 
 /** The time now, ticking each second while `running`. */
@@ -82,27 +75,21 @@ export function PageAgentChat({
   labels: PageAgentChatLabels;
   className?: string;
 }) {
-  const { messages, models, off, busy, tooLong, limited, error } = chat;
+  const { messages, models, off, busy, tooLong, limited, error, generation } =
+    chat;
   const [input, setInput] = useState('');
   const log = useRef<HTMLDivElement>(null);
   const now = useNow(busy);
-  // When the reply began, and when each step was first seen and seen finished: the panel
-  // shows how long the agent has been at it, so a wait reads as work, not as a stall.
-  const since = useRef<number | null>(null);
-  const steps = useRef(new Map<string, { start: number; end?: number }>());
-  if (busy) since.current ??= Date.now();
-  else since.current = null;
+  // The generation state says where each step is; its timing says how long each took, so a
+  // wait reads as work, not as a stall.
+  const states = new Map(generation.steps.map((step) => [step.id, step.state]));
   const stepTime = (id: string, state: StepState) => {
-    let step = steps.current.get(id);
-    if (!step) {
-      // A step that is already finished when first seen came from an earlier visit.
-      step = busy ? { start: Date.now() } : { start: 0, end: 0 };
-      steps.current.set(id, step);
-    }
-    if (state !== 'running') step.end ??= Date.now();
-    const spent = (step.end ?? now) - step.start;
+    const step = chat.timing.steps.get(id);
+    if (!step) return null;
+    const spent = (step.end ?? Math.max(now, step.start)) - step.start;
     return state === 'running' || spent >= 1000 ? clock(spent) : null;
   };
+  const since = chat.timing.since;
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -180,8 +167,11 @@ export function PageAgentChat({
                 <Step
                   key={part.toolCallId}
                   tool={getToolName(part)}
-                  state={stepState(part.state)}
-                  time={stepTime(part.toolCallId, stepState(part.state))}
+                  state={states.get(part.toolCallId) ?? stepState(part.state)}
+                  time={stepTime(
+                    part.toolCallId,
+                    states.get(part.toolCallId) ?? stepState(part.state),
+                  )}
                 >
                   {toolLine(getToolName(part), part)}
                 </Step>
@@ -208,7 +198,7 @@ export function PageAgentChat({
             />
             {labels.working}
             <span data-waited className="tabular-nums">
-              {clock(now - (since.current ?? now))}
+              {clock(since === null ? 0 : Math.max(now, since) - since)}
             </span>
           </p>
         )}
@@ -229,9 +219,17 @@ export function PageAgentChat({
           </p>
         )}
         {error && (
-          <p role="alert" className="text-destructive">
-            {labels.error}
-          </p>
+          <div role="alert" className="flex flex-col items-start gap-2">
+            <p className="text-destructive">{labels.error}</p>
+            {labels.retry && (
+              <Button
+                className={`${BUTTON} border-input border`}
+                onClick={() => chat.retry()}
+              >
+                {labels.retry}
+              </Button>
+            )}
+          </div>
         )}
       </div>
       {chat.picked && (

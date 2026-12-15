@@ -165,6 +165,7 @@ export const en: Translation<typeof zh> = {
       draft: 'Write your next question while you wait',
       about: 'Only:',
       unpick: 'Clear',
+      retry: 'Try again',
       answeredBy: 'Answered by {{model}}',
       tools: {
         snapshot: 'Read the page',
