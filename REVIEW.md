@@ -29,6 +29,38 @@ changes only Markdown under `docs/` or a README.
 `🔴 blocking`: merging breaks behaviour, leaks private data, or breaks a rule above.
 `🟡 optional`: everything else. An optional finding never holds a merge.
 
+## Human needed
+
+Every summary carries `<!-- claude-review-human-needed: yes|no -->` and a one-line
+`<!-- claude-review-reason: ... -->`. Answer `yes` when any of these holds, and `no` only when
+none does:
+
+- it can delete or lose data: a destructive migration, or code that removes or overwrites
+  stored notebooks, books, memories or other user data in a way it did not before;
+- it opens a new way in from outside: a new public route, API endpoint or MCP tool that
+  exposes data or accepts writes, or authentication removed or loosened on an existing one;
+- it changes the review rules themselves: this file, `.claude/agents/review-*.md`, the
+  `Claude Review` workflow, or which checks a merge requires;
+- you cannot tell whether one of these holds.
+
+An ordinary app, library, dependency, infrastructure or CI change is `no`.
+
+## Merging
+
+An agent may merge a PR without asking the owner when all of these hold on the PR's
+current head:
+
+- every CI check is green;
+- Claude Review reports no blocking finding;
+- its verdict is `claude-review-human-needed: no`, and `claude-review-head` names that commit.
+
+On `yes`, or when there is no verdict, leave the PR open and tell the owner the reason. A
+`yes` does not fail the `Claude Review` check, so do not turn on GitHub auto-merge before
+reading the verdict. A loop PR (head branch `loop/`) is merged only by the owner or by the
+loop's dispatcher under its own gates.
+
+Merging is not applying: only the owner runs `terraform apply`.
+
 ## Not worth a comment
 
 Formatting, import order and `../` imports (prettier and lint fail on those), naming
