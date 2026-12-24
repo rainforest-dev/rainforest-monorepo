@@ -41,6 +41,7 @@ none does:
   exposes data or accepts writes, or authentication removed or loosened on an existing one;
 - it changes the review rules themselves: this file, `.claude/agents/review-*.md`, the
   `Claude Review` workflow, or which checks a merge requires;
+- it changes what agents are told to do: `AGENTS.md`, `CLAUDE.md`, or a skill;
 - you cannot tell whether one of these holds.
 
 An ordinary app, library, dependency, infrastructure or CI change is `no`.
