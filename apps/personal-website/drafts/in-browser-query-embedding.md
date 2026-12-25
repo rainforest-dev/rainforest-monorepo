@@ -35,9 +35,9 @@ Outline only. The numbers are in
 
 ## What the numbers said
 
-- EmbeddingGemma q4: 161 ms first query, 19 ms warm, 29 of 44 out-of-vocabulary hits. 222.6 MB.
+- EmbeddingGemma q4: 161 ms first query, 19 ms warm, 29 of 44 out-of-vocabulary hits. 222.3 MB.
 - The smaller q4f16 file fails on WebGPU, and the model card says why: no fp16 activations.
-  It would miss the budget by 1.5 MB anyway once the tokenizer is counted.
+  It would miss the budget by about 1 MB anyway once the tokenizer is counted.
 - The static model: sub-millisecond on WASM, but 536 MB and a 19-second load even from cache.
 - Vector order alone regresses known queries; appending to the existing ranking does not.
 - Scores are close together, so a floor that hides nonsense also hides real answers.
@@ -45,8 +45,8 @@ Outline only. The numbers are in
 ## Conclusion
 
 - Rejected on download size. Offline lookups were enough.
-- What would change the answer: a smaller tokenizer, an fp32-activation q4f16 build, or a
-  WebGPU fix.
+- What would change the answer: a q4f16 build that runs on WebGPU, plus a trimmed tokenizer.
+  q4 cannot get there: its weights and runtime alone are 201.9 MB.
 
 ## Notes for the post
 

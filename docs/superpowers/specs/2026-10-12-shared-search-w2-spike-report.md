@@ -4,10 +4,10 @@ Measured 2026-12-25. Spec: `2026-10-12-shared-search-library-design.md`, section
 `../plans/2026-10-12-shared-search-library.md`, Task 9.
 
 **Decision: reject both candidates.** Each fails the download gate. EmbeddingGemma q4 passes
-the latency and quality gates on WebGPU but downloads 222.6 MB. The q4f16 file the spec named
-does not run on WebGPU, and with its tokenizer and runtime it is about 201.5 MB, so it misses
+the latency and quality gates on WebGPU but downloads 222.3 MB. The q4f16 file the spec named
+does not run on WebGPU, and with its tokenizer and runtime it is about 201.1 MB, so it misses
 the gate even before that. The static model is fast but downloads
-535.9 MB and misses the first-query gate on WebGPU. W1 plus W1.5 stays as the website's search.
+535.7 MB and misses the first-query gate on WebGPU. W1 plus W1.5 stays as the website's search.
 
 ## Problem
 
@@ -41,8 +41,9 @@ after an explicit click, is worth the download.
 - Latency: five page loads per WebGPU candidate (three for WASM) in one browser context. The first
   load downloads the model, later ones read the Cache API. "First" is the first query after the
   model has loaded, p50 across loads. "Warm" is p50 over every later query of every load.
-- Download: the sum of `content-length` of every response from outside the local test server:
-  model, tokenizer, configs and the ORT WASM binary from jsDelivr.
+- Download: the sum of `content-length` of every response from outside the local test server
+  (local `blob:` URLs excluded): model, tokenizer, configs and the ORT WASM binary from jsDelivr.
+  MB here is 10^6 bytes, the unit the gate is read in.
 - The benchmark code was thrown away and never committed.
 
 ### Query set
@@ -73,24 +74,26 @@ With top 5 per language, the out-of-vocabulary set can reach at most 44 hits.
 
 | Candidate                                  | Backend |  Download | Cold load | Cached load | First query p50 | Warm query p50 |
 | ------------------------------------------ | ------- | --------: | --------: | ----------: | --------------: | -------------: |
-| EmbeddingGemma 300m q4f16                  | WebGPU  | ~201.5 MB |         — |           — |          fails¹ |         fails¹ |
-| EmbeddingGemma 300m q4                     | WebGPU  |  222.6 MB |    12.4 s |       1.5 s |          161 ms |        19.3 ms |
-| EmbeddingGemma 300m q4 (no-gather file)²   | WASM    |  220.4 MB |    10.4 s |       0.9 s |        1,145 ms |         571 ms |
-| potion-multilingual-128M (model2vec), fp32 | WebGPU  |  535.9 MB |    31.1 s |      19.5 s |          676 ms |         1.5 ms |
-| potion-multilingual-128M (model2vec), fp32 | WASM    |  535.9 MB |    26.0 s |      19.4 s |           13 ms |         0.2 ms |
+| EmbeddingGemma 300m q4f16                  | WebGPU  | ~201.1 MB |         — |           — |          fails¹ |         fails¹ |
+| EmbeddingGemma 300m q4                     | WebGPU  |  222.3 MB |    12.4 s |       1.5 s |          161 ms |        19.3 ms |
+| EmbeddingGemma 300m q4 (no-gather file)²   | WASM    |  220.2 MB |    10.4 s |       0.9 s |        1,145 ms |         571 ms |
+| potion-multilingual-128M (model2vec), fp32 | WebGPU  |  535.7 MB |    31.1 s |      19.5 s |          676 ms |         1.5 ms |
+| potion-multilingual-128M (model2vec), fp32 | WASM    |  535.7 MB |    26.0 s |      19.4 s |           13 ms |         0.2 ms |
 
 1. The q4f16 session loads, then the first run fails in
    `/model/layers.24/final_norm_layernorm/LayerNorm`: "Failed to create a WebGPU compute pipeline:
    [Invalid ShaderModule "LayerNorm"]". The model card also says EmbeddingGemma activations do not
-   support fp16 and recommends fp32, q8 or q4. Its ~201.5 MB is computed, not measured: weights
-   and graph 176.1 MB, tokenizer 20.3 MB, ORT binary 4.7 MB and configs 0.4 MB, the same
-   non-weight files the q4 run fetched. The spec's "about 175 MB" counted the weights only.
+   support fp16 and recommends fp32, q8 or q4. Its ~201.1 MB is computed, not measured: weights
+   and graph 176.1 MB (175.4 + 0.7, from the Hugging Face file listing), plus the tokenizer
+   (20.3 MB), ORT binary (4.7 MB) and configs (0.02 MB) the q4 run fetched. In Node, where it
+   does run, it scored 30 out-of-vocabulary hits with Node query vectors, against 27 for q4; that
+   was never reproduced in a browser. The spec's "about 175 MB" counted the weights only.
 2. The default q4 file uses `GatherBlockQuantized`, which the WASM backend lacks ("Could not
    find an implementation"). The repo's `model_no_gather_q4` file runs.
 
-EmbeddingGemma q4's 222.6 MB is the weights (196.7 MB data, 0.5 MB graph), the tokenizer
-(20.3 MB) and the ORT WASM binary (4.7 MB). The weights alone are under the gate; the tokenizer
-puts it over. potion is a 512.4 MB fp32 embedding table plus an 18.6 MB tokenizer.
+EmbeddingGemma q4's 222.3 MB is the weights (196.7 MB data, 0.5 MB graph), the tokenizer
+(20.3 MB), the ORT WASM binary (4.7 MB) and 0.02 MB of configs. Weights and runtime alone come to
+201.9 MB, so the build is over the gate before the tokenizer is counted. potion is a 512.4 MB fp32 embedding table plus an 18.6 MB tokenizer.
 
 Browser query vectors match Node's: minimum cosine 0.998 for EmbeddingGemma q4 on WebGPU, 0.970
 on WASM, and 1.000 for potion.
@@ -136,12 +139,14 @@ a floor above 0.30 that silences `rust` would also drop `skill/express` for `dat
 
 | Gate                                                  | EmbeddingGemma q4f16 | EmbeddingGemma q4 | potion-multilingual-128M |
 | ----------------------------------------------------- | -------------------- | ----------------- | ------------------------ |
-| Download ≤ 200 MB                                     | **fail** (~201.5)    | **fail** (222.6)  | **fail** (535.9)         |
+| Download ≤ 200 MB                                     | **fail** (~201.1)    | **fail** (222.3)  | **fail** (535.7)         |
 | First query after load ≤ 300 ms p50, WebGPU           | **fail** (no run)    | pass (161 ms)     | **fail** (676 ms)        |
 | Warm query ≤ 50 ms p50, WebGPU                        | **fail** (no run)    | pass (19.3 ms)    | pass (1.5 ms)            |
-| More out-of-vocabulary top-5 hits than the baseline   | not measurable       | pass (29 vs 0)    | pass (22 vs 0)           |
-| No regression on a query the baseline answers (fused) | not measurable       | pass              | pass                     |
+| More out-of-vocabulary top-5 hits than the baseline   | not measured³        | pass (29 vs 0)    | pass (22 vs 0)           |
+| No regression on a query the baseline answers (fused) | not measured³        | pass              | pass                     |
 | **Decision**                                          | **reject**           | **reject**        | **reject**               |
+
+3. In the browser. The Node-vector counts for q4f16 are in footnote 1.
 
 The no-regression gate holds only for the fused rankings. Vector order alone loses hits on
 queries the baseline already answers, so an adoption would have to keep W1 plus W1.5 first.
@@ -154,12 +159,13 @@ download budget, the smaller q4f16 build does not run there, and its scores need
 
 Worth revisiting, each in its own spec and plan:
 
-- The 20.3 MB tokenizer is what puts q4 over the gate: its weights, graph and runtime come to
-  202 MB, and the configs and tokenizer bring it to 222.6 MB. A trimmed tokenizer would bring
-  q4 close to the gate, and a q4f16 build that runs on WebGPU under it.
-- A q4f16 build needs either fp32 activations or a WebGPU LayerNorm fix in onnxruntime-web.
+- q4 cannot pass the gate: its weights and runtime alone are 201.9 MB, and the tokenizer adds
+  20.3 MB on top.
+- q4f16 is the only EmbeddingGemma build near the gate, at about 201.1 MB. It needs a fix for
+  the WebGPU LayerNorm failure (or fp32 activations at its size), and then a trimmed tokenizer
+  to get under 200 MB.
 - potion's table is fp32 and 256 dimensions wide. An int8 copy would be about 128 MB, about
-  152 MB with its tokenizer, under the gate. Its WASM first query (13 ms) is far faster than
+  152 MB with its tokenizer and runtime, under the gate. Its WASM first query (13 ms) is far faster than
   its WebGPU one, so WASM would be the backend, which the gate as written does not cover, and a
   cached load of 19 s would need fixing first. It also finds fewer hits than EmbeddingGemma
   (22 against 29).
