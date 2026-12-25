@@ -13,6 +13,9 @@ draft: true
 Outline only. The numbers are in
 `docs/superpowers/specs/2026-10-12-shared-search-w2-spike-report.md`.
 
+This file sits outside `src/data/blog` on purpose. The blog schema has no `draft` field, so
+`draft: true` is a marker, not a filter: moving the file into the collection publishes it.
+
 ## The search box today
 
 - ⌘K ranks about 25 records per language: tiered string match, LLM-written keyword expansions,
