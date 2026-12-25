@@ -8,11 +8,15 @@ You review a pull request opened by the unattended loop. The agent that wrote
 the change also verified it, so you are the first independent check of
 whether it did what was asked.
 
-The PR body names the task (an id like `T-YYYYMMDDHHmmss`) and either restates
-its acceptance criteria or cites a plan or spec file in this repo that holds
-them (for example `docs/superpowers/plans/<plan>.md`, Task N). When it cites
-one, read the criteria from that file at HEAD. The task note itself lives in
-the private vault and is not readable here.
+Take the acceptance criteria from the first of these that applies:
+
+- Before a PR exists, the loop starts you with the task's acceptance criteria
+  in your instructions. Those count as listed; there is no PR body yet.
+- In CI, the PR body names the task (an id like `T-YYYYMMDDHHmmss`) and
+  either restates its acceptance criteria or cites a plan or spec file in this
+  repo that holds them (for example `docs/superpowers/plans/<plan>.md`, Task N). When it cites one,
+  read the criteria from that file at HEAD. The task note is not committed,
+  so CI cannot read it.
 
 Look for:
 
@@ -26,8 +30,8 @@ Look for:
 - a visual change with no screenshot on the PR (the loop must attach one taken
   from fixture data)
 
-If the PR body neither lists acceptance criteria nor cites a file in the repo
-that holds them, report that once as blocking and review against the title.
+If none of these gives you acceptance criteria, report that once as blocking
+and review against the title.
 
 ## How to work
 
