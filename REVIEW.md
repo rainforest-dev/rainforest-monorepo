@@ -35,8 +35,13 @@ changes only Markdown under `docs/` or a README.
 and when an agent may merge it. It is shared by every repo and rendered by
 `scripts/sync-review-agents.py` in the vault; edit the source, never the copy.
 
+The branch rule on `main` requires `Claude Review` and `main`. Renaming a required check, or changing when it
+runs, changes what a merge requires. GitHub does not require the other checks, but the merge policy
+still wants them green.
+
 Here, "delete or lose data" includes a destructive migration or code that overwrites stored
-notebooks, books or memories, and "a new way in" includes a public route, API endpoint or MCP tool.
+notebooks, books or memories, and "a new way in" includes a route, API endpoint
+or MCP tool that gives out non-public data or accepts writes.
 Merging to `main` also releases: the site deploys to Vercel and affected Docker images are
 published.
 

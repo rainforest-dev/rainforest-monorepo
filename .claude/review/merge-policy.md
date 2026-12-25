@@ -2,7 +2,7 @@
 
 Shared by every repo that runs the `Claude Review` workflow. `REVIEW.md` holds what is specific
 to this repo and may add cases under "Also needs the owner"; it never removes one from here.
-This file and `check_pr.py` beside it are generated from the vault's `rainforest-core:reviewer`
+This file, `check_pr.py` and `verdict.py` beside it are generated from the vault's `rainforest-core:reviewer`
 skill. Do not edit the copies under `.claude/review/`.
 
 ## Does it need the owner?
@@ -13,11 +13,13 @@ Answer `yes`, `no` or `unsure` for the PR's current head.
 
 - it can delete or lose data: a stateful resource destroyed or replaced, a volume, database,
   bucket, backup or stored user data removed or overwritten;
-- it opens a new way in from outside: a new public hostname, route, port, endpoint or tool that
-  exposes data or accepts writes, or authentication removed or loosened on an existing one;
+- it opens a new way in from outside: a new public hostname or port; a new route, endpoint or
+  tool that gives out data that is not already public, or accepts writes; or authentication
+  removed or loosened on an existing one. A static page of public text is not a way in;
 - it changes the review rules: `REVIEW.md`, this policy, `.claude/agents/review-*.md`, the
   `Claude Review` workflow, or which checks a merge requires;
-- it changes what agents are told to do: `AGENTS.md`, `CLAUDE.md`, or a skill;
+- it changes what agents are told to do: `AGENTS.md`, `CLAUDE.md`, or the text of a skill (its `.md`
+  files). Program code in a skill's folder is judged by what the change does, like any other code;
 - it gives an agent a new ability: a tool, permission, hook or MCP server, or a way for outside
   content (an alert, a message, a webhook, an issue) to start an agent. Anything added to an
   agent's settings counts, such as `.claude/settings.json` or `.mcp.json`; so does lifting a limit
@@ -39,6 +41,13 @@ with "Before apply:" and what to check. Losing data or opening a way in is still
 could not establish. A reviewer on a different model then looks at that question alone. If it
 cannot settle it either, the published verdict is `yes`.
 
+The answer comes from a step of its own that reads the whole diff. A `no` with part of the diff
+left unread counts as `unsure`.
+
+Asking again does not change an answer. A `yes` stays for that commit however often the review
+runs, until the base or this policy changes. When a later commit gets a `no`, the second reviewer
+must agree that the cause is gone.
+
 ## The fixed list
 
 `check_pr.py` compares the changed paths and lines with a fixed list, without a model. It can only
@@ -59,7 +68,8 @@ An agent may merge a PR without asking the owner when all of these hold on the P
 head:
 
 - every CI check is green;
-- Claude Review reports no blocking finding;
+- Claude Review reports no blocking finding. One that it stopped counting, after a fix or a reply,
+  still counts until the second reviewer has checked it against the code;
 - its published verdict is `claude-review-human-needed: no`, and `claude-review-head` names
   that commit;
 - `check_pr.py gate`, taken from the default branch and never from the PR, says it is ok to merge.
@@ -73,6 +83,9 @@ A skipped check counts as green, but `Claude Review` itself must have run and su
 Otherwise leave the PR open and tell the owner the reason. A missing, repeated or malformed
 marker counts as no verdict. A `yes` does not fail the `Claude Review` check, so do not turn on
 GitHub auto-merge before reading the verdict.
+
+Dependabot PRs and PRs from a fork are merged only by the owner: the review does not run on them,
+so they have no verdict.
 
 A loop PR (head branch `loop/`) is merged only by the owner or by the loop's dispatcher under
 its own gates. An agent running inside a loop never merges.

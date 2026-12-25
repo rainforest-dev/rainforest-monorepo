@@ -72,6 +72,7 @@ REVIEW_RULES = re.compile(
     r"^\.github/workflows/claude-review\.ya?ml$|^ai-resources/review/|(^|/)skills/reviewer/"
     r"|^scripts/sync-review-agents\.py$")
 SKILL_CODE = re.compile(r"(^|/)skills/")
+WORKFLOW_FILE = re.compile(r"^\.github/workflows/")
 WORKFLOW = re.compile(r"^\.github/(workflows|actions)/|(^|/)action\.ya?ml$")
 PROSE = re.compile(r"\.(md|mdx|txt|rst|canvas)$")
 TESTS = re.compile(r"(^|/)(tests?|__tests__|[^/]*-e2e|e2e|fixtures|stories)/|\.(test|spec|stories)\.[a-z]+$|(^|/)test_[^/]+\.py$")
@@ -132,12 +133,14 @@ def workflow_hits(change: Change) -> list[Hit]:
     limits = re.compile(r"^\s*[\"']?permissions[\"']?\s*:", re.M)
     if change.after is not None and len(limits.findall(after)) < len(limits.findall(before)):
         yes("CI permissions limit removed")
+    if change.before is None and WORKFLOW_FILE.search(change.path.lower()) and not limits.search(after):
+        yes("new workflow without a permissions limit")
 
     def secrets(text: str) -> Counter:
         names = Counter("".join(groups) for groups in SECRET_NAME.findall(text))
         return Counter({n: c for n, c in names.items() if n.upper() != "GITHUB_TOKEN"})
 
-    if new := set(secrets(after)) - set(secrets(before)):
+    if new := secrets(after) - secrets(before):
         yes("CI secret: " + ", ".join(sorted(re.sub(r"\W+", " ", n).strip() for n in new)), SECRET_NAME)
     if AGENT_ACTION.search(after):
         if not AGENT_ACTION.search(before):
