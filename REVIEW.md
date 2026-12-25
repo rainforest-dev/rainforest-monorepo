@@ -29,38 +29,20 @@ changes only Markdown under `docs/` or a README.
 `🔴 blocking`: merging breaks behaviour, leaks private data, or breaks a rule above.
 `🟡 optional`: everything else. An optional finding never holds a merge.
 
-## Human needed
+## Merging and when the owner is needed
 
-Every summary carries `<!-- claude-review-human-needed: yes|no -->` and a one-line
-`<!-- claude-review-reason: ... -->`. Answer `yes` when any of these holds, and `no` only when
-none does:
+[.claude/review/merge-policy.md](.claude/review/merge-policy.md) says when a PR needs the owner
+and when an agent may merge it. It is shared by every repo and rendered by
+`scripts/sync-review-agents.py` in the vault; edit the source, never the copy.
 
-- it can delete or lose data: a destructive migration, or code that removes or overwrites
-  stored notebooks, books, memories or other user data in a way it did not before;
-- it opens a new way in from outside: a new public route, API endpoint or MCP tool that
-  exposes data or accepts writes, or authentication removed or loosened on an existing one;
-- it changes the review rules themselves: this file, `.claude/agents/review-*.md`, the
-  `Claude Review` workflow, or which checks a merge requires;
-- it changes what agents are told to do: `AGENTS.md`, `CLAUDE.md`, or a skill;
-- you cannot tell whether one of these holds.
+Here, "delete or lose data" includes a destructive migration or code that overwrites stored
+notebooks, books or memories, and "a new way in" includes a public route, API endpoint or MCP tool.
+Merging to `main` also releases: the site deploys to Vercel and affected Docker images are
+published.
 
-An ordinary app, library, dependency, infrastructure or CI change is `no`.
+### Also needs the owner
 
-## Merging
-
-An agent may merge a PR without asking the owner when all of these hold on the PR's
-current head:
-
-- every CI check is green;
-- Claude Review reports no blocking finding;
-- its verdict is `claude-review-human-needed: no`, and `claude-review-head` names that commit.
-
-On `yes`, or when there is no verdict, leave the PR open and tell the owner the reason. A
-`yes` does not fail the `Claude Review` check, so do not turn on GitHub auto-merge before
-reading the verdict. A loop PR (head branch `loop/`) is merged only by the owner or by the
-loop's dispatcher under its own gates.
-
-Merging is not applying: only the owner runs `terraform apply`.
+Nothing beyond the policy.
 
 ## Not worth a comment
 
