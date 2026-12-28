@@ -327,6 +327,14 @@ import '@rainforest-dev/rainforest-ui/lit/design-system/colors';
 import { sourceColorFromImageBytes } from '@rainforest-dev/rainforest-ui';
 ```
 
+### Screenshots on a PR
+
+A PR whose change is visible carries before/after screenshots **in its body**: `gh pr create` or
+`gh pr edit` with `--body-file` and `--attach`, each image referenced where it belongs. They are
+never committed, not even to the PR branch for a later commit to delete. The full procedure and
+the capture rules (outside the repo, shrunk, fixture data only) are in AGENTS.md, "Attaching
+screenshots to a PR".
+
 ### Debugging Build Issues
 
 ```bash

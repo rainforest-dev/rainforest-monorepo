@@ -1,8 +1,4 @@
-import {
-  defineTool,
-  type McpTool,
-  toJsonSchema,
-} from '@rainforest-dev/mcp-kit/tool';
+import { defineTool, type McpTool } from '@rainforest-dev/mcp-kit/tool';
 import {
   getEducation,
   getProfileSummary,
@@ -12,9 +8,11 @@ import {
   searchByTechnology,
 } from '@rainforest-dev/personal-data';
 import type { SkillTag } from '@types';
-import type { ToolDescriptor } from '@utils/ai';
+import type { AgentTool } from '@utils/ai';
 import { tags } from '@utils/constants';
 import { z } from 'zod';
+
+import { toAgentTool } from './agent-tool';
 
 const langSchema = z.enum(['en', 'zh']).optional();
 const technologySchema = z
@@ -104,16 +102,10 @@ export const PROFILE_TOOLS: ProfileTool[] = [
   }),
 ];
 
-export function toToolDescriptors(): ToolDescriptor[] {
-  return PROFILE_TOOLS.map((tool) => {
-    const { name, description, inputSchema } = toJsonSchema(tool);
-    const schema = z.object(tool.input);
-    return {
-      name,
-      description,
-      inputSchema,
-      // An on-device model can ignore the responseConstraint it was given, so parse first.
-      execute: async (input) => tool.run(schema.parse(input), {}),
-    };
-  });
+/**
+ * The profile tools as WebMCP and the Prompt API take them. An on-device model can ignore the
+ * responseConstraint it was given, so `toAgentTool` parses the input before running.
+ */
+export function toToolDescriptors(): AgentTool[] {
+  return PROFILE_TOOLS.map((tool) => toAgentTool(tool, 'read'));
 }

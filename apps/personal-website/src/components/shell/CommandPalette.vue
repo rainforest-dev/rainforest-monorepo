@@ -8,8 +8,8 @@ import {
   useLanguageModel,
 } from '@utils/ai';
 import { tags } from '@utils/constants';
+import { agentTools } from '@utils/agent-tools';
 import { searchRecords, type Searchable } from '@utils/search';
-import { createSiteTools } from '@utils/site-tools';
 import { navigate } from 'astro:transitions/client';
 
 // `lang` is unused by search, but a later task gates the AI path on locale. Accepting it now
@@ -125,8 +125,8 @@ const SELECTION_SCHEMA = {
   },
 };
 
-// Built once and shared by the ask flow above and the WebMCP registration at the bottom of this
-// file — one array of descriptors, not two independently-constructed schema trees.
+// The ask flow's own copy of the profile tools. The WebMCP registration below builds the full list
+// with agentTools(), the same list /lab/agent describes.
 const toolDescriptors = toToolDescriptors();
 
 async function ask() {
@@ -248,7 +248,7 @@ onMounted(refresh);
 // WebMCP: the visitor's own agent gets the profile tools plus the site's controls (theme,
 // language, portfolio filter, search and open a page). Registers nothing in a browser without
 // WebMCP. The site runs no model of its own for this; see src/utils/site-tools.ts for what
-// each tool may and may not do.
+// each tool may and may not do, and src/utils/agent-tools.ts for the list.
 //
 // Registered inside onMounted, not at setup() top level: setup() also runs during Astro's SSR
 // prerender, where there is no `document` at all, and registerAgentTools() dereferences it
@@ -256,13 +256,12 @@ onMounted(refresh);
 // disposed and registered again with the new page's records.
 let registration: AgentToolRegistration | undefined;
 onMounted(() => {
-  registration = registerAgentTools([
-    ...toolDescriptors,
-    ...createSiteTools({
+  registration = registerAgentTools(
+    agentTools({
       records: props.records,
-      navigate: (href) => void navigate(href),
+      navigate: (path) => void navigate(path),
     }),
-  ]);
+  );
 });
 onUnmounted(() => registration?.dispose());
 </script>
