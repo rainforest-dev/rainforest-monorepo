@@ -339,17 +339,16 @@ def pnpm_document(text: str, lock: Lock) -> None:
         package, _, version = key[1:].partition("@")
         package = key[0] + package
         kind = found.get("type", "")
-        need(version and set(found) <= {"integrity", "tarball", "type", "repo", "commit", "path", "directory", "gitHosted"}, "resolution")
-        if "directory" in found:
+        need(version and any(must <= set(found) <= must | may for must, may in PNPM_SHAPES.get(kind, ())), "resolution")
+        if kind == "directory":
             links.append(posixpath.normpath(found["directory"]))
             source = ""
         elif kind == "git":
-            need("repo" in found and "commit" in found, "git")
             source = "git " + found["repo"]
         elif "tarball" in found:
             source = file_source(found["tarball"], npm_file(package, version))
         else:
-            need(not kind and "integrity" in found and re.match(r"\d", version), "resolution")
+            need(re.match(r"\d", version), "resolution")
             source = NPM_REGISTRY
         if source and kind != "git" and "integrity" not in found:
             source += " without a hash"
@@ -362,6 +361,13 @@ def pnpm_document(text: str, lock: Lock) -> None:
     lock.sources.update("local path " + path for path in links if path not in members)
 
 
+# By `type`: the fields an entry must have, and may have. pnpm picks one place to fetch from and ignores
+# fields that name another, so an entry that names two is refused: we could read the one pnpm ignores.
+PNPM_SHAPES = {
+    "": [({"integrity"}, set()), ({"tarball"}, {"integrity", "gitHosted", "path"})],
+    "git": [({"type", "repo", "commit"}, {"integrity", "path"})],
+    "directory": [({"type", "directory"}, set())],
+}
 NPM_REGISTRY = "https://registry.npmjs.org"
 
 
