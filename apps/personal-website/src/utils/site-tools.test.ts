@@ -354,6 +354,16 @@ describe('with stand-in SiteControls', () => {
     expect(controls.navigate).not.toHaveBeenCalled();
   });
 
+  it('shows every project for a null technology, as when it is left out', async () => {
+    const { controls, tool } = fakeControls();
+    expect(
+      await tool('filter_portfolio').execute({ technology: null }),
+    ).toMatchObject({ technology: null });
+    expect(controls.replaceUrl).toHaveBeenCalledWith(
+      new URL('https://rainforest.tools/portfolio'),
+    );
+  });
+
   it('rejects input that does not match the zod shape before running', async () => {
     const { controls, tool } = fakeControls();
     await expect(tool('set_theme').execute({ theme: 42 })).rejects.toThrow();

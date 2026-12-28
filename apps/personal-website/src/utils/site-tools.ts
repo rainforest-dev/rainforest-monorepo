@@ -180,7 +180,8 @@ function siteTools(records: Searchable[], page: SiteControls): KindedTool[] {
         input: {
           technology: z
             .string()
-            .optional()
+            // Some agents send null rather than leaving the field out; both mean "every project".
+            .nullish()
             .describe('A technology name; omit to show every project.'),
         },
         run: ({ technology }) => {
