@@ -79,6 +79,11 @@ overrides:
   # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr. Only 4.1.0 and later are patched, and the
   # first and last parents still ask for domutils 3 and 1 in their latest releases.
   domutils@<4.1.0: ^4.1.2
+  # @mapbox/node-pre-gyp 2.0.3 (latest, via @vercel/nft) asks for tar ^7.4.0, while most of
+  # tar's advisories are fixed only in 8.0.0 and 8.0.2. nft only calls node-pre-gyp's `find`;
+  # its `install` command streams into tar.extract, which tar 8 rejects, so drop this if a
+  # package ever needs that command.
+  tar@<8.0.2: ^8.1.12
   # rehype-katex 7.0.1 and micromark-extension-math 3.1.0 (both latest) depend on katex ^0.16,
   # while personal-website's layouts import katex.min.css from its own katex 0.19.1. Force one
   # katex so the CSS matches the markup rehype-katex renders; drop this once they allow 0.19.
