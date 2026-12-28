@@ -88,4 +88,79 @@ test.describe('the WebMCP site tools', () => {
     const hidden = await page.locator('[data-project-card][hidden]').count();
     expect(hidden).toBeGreaterThan(0);
   });
+
+  test('get_page reports the page, its language and the portfolio filter', async ({
+    page,
+  }) => {
+    await page.goto('/zh/portfolio?tech=React');
+    await toolsReady(page);
+
+    const state = (await callTool(page, 'get_page', {})) as {
+      path: string;
+      language: string;
+      portfolio: { filter: string; technologies: string[] } | null;
+    };
+    expect(state.path).toBe('/zh/portfolio');
+    expect(state.language).toBe('zh');
+    expect(state.portfolio?.filter).toBe('React');
+    expect(state.portfolio?.technologies).toContain('React');
+  });
+
+  test('set_language opens the same page in the other language', async ({
+    page,
+  }) => {
+    await page.goto('/portfolio');
+    await toolsReady(page);
+
+    await callTool(page, 'set_language', { language: 'zh' });
+    await expect(page).toHaveURL(/\/zh\/portfolio\/?$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
+  });
+
+  test('search_site finds a case study and open_page opens it', async ({
+    page,
+  }) => {
+    await page.goto('/portfolio');
+    await toolsReady(page);
+
+    const results = (await callTool(page, 'search_site', {
+      query: 'Hoogii',
+      kind: 'project',
+    })) as { id: string; kind: string; title: string }[];
+    expect(results[0]).toMatchObject({
+      kind: 'project',
+      title: 'Hoogii Wallet',
+    });
+    // Ids and titles only: nothing a visitor wrote, no links to follow.
+    expect(Object.keys(results[0]).sort()).toEqual(['id', 'kind', 'title']);
+
+    await callTool(page, 'open_page', { id: results[0].id });
+    // The dev server compiles a case study on its first request.
+    await expect(page).toHaveURL(/\/portfolio\/hoogii-wallet\/?$/, {
+      timeout: 30_000,
+    });
+  });
+
+  test("rejects input outside a tool's schema and changes nothing", async ({
+    page,
+  }) => {
+    await page.goto('/portfolio');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await toolsReady(page);
+
+    const outcome = await page.evaluate(async () => {
+      try {
+        await window.__tools.get('set_theme')?.execute({ theme: 'sepia' });
+        return 'ran';
+      } catch {
+        return 'rejected';
+      }
+    });
+    expect(outcome).toBe('rejected');
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme-pref',
+      'system',
+    );
+  });
 });
