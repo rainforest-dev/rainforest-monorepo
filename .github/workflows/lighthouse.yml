@@ -35,3 +35,4 @@ jobs:
           LHCI_BASE_URL: ${{ inputs.base_url }}
         with:
           configPath: ./.lighthouserc.cjs
+          uploadArtifacts: true
