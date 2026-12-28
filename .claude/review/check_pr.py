@@ -303,6 +303,7 @@ def pnpm_document(text: str, lock: Lock) -> None:
                 key = PNPM_KEY.fullmatch(line) or re.fullmatch(r"  ((\.[^\s:'\"]*)):(?: \{\})?", line)
                 need(key, "importer")
                 member = key[1] or key[2]
+                need(not re.match(r"\.\.(/|$)|/", posixpath.normpath(member)), "importer outside the repo")
                 members.add(posixpath.normpath(member))
             elif "link:" in line and not re.match(r"\s+specifier: ", line):
                 link = re.fullmatch(r"\s+(?:'[^']+'|[^\s:'\"]+): '?link:([^\s'\"]+)'?", line)
@@ -310,6 +311,7 @@ def pnpm_document(text: str, lock: Lock) -> None:
                 links.append(posixpath.normpath(posixpath.join(member, link[1])))
 
     packages: dict[str, dict[str, str] | None] = {}
+    versions: dict[str, str] = {}  # written only for a package that is not from a registry
     name = ""
     for line in sections.get("packages", []):
         if re.match(r"  \S", line):
@@ -320,6 +322,9 @@ def pnpm_document(text: str, lock: Lock) -> None:
         elif re.match(r"    \S", line):
             field = PNPM_FIELD.fullmatch(line)
             need(name and field, "field")
+            if field[1] == "version":
+                need(name not in versions and field[2], "version")
+                versions[name] = field[2]
             if field[1] == "resolution":
                 need(packages[name] is None and field[2] and re.fullmatch(r"\{.+\}", field[2]), "resolution")
                 pairs = [PNPM_PAIR.fullmatch(part) for part in field[2][1:-1].split(", ")]
@@ -350,6 +355,8 @@ def pnpm_document(text: str, lock: Lock) -> None:
             source += " without a hash"
         if source:
             lock.sources.add(source)
+        if source != NPM_REGISTRY:  # the key has the address or commit in it, so another one is another key
+            version = versions.get(key, version if re.match(r"\d", version) else "")
         lock.pins.setdefault((package, version), set()).add(json.dumps(found, sort_keys=True))
     # A link to a package of this workspace is this repo's own code, which the reviewers read.
     lock.sources.update("local path " + path for path in links if path not in members)
