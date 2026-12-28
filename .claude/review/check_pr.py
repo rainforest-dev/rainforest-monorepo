@@ -19,12 +19,14 @@ it into each repo as `.claude/review/check_pr.py`.
 
 import argparse
 import json
+import posixpath
 import re
 import subprocess
 import sys
 import tomllib
 from collections import Counter
 from typing import NamedTuple
+from urllib.parse import unquote, urlsplit
 
 NONE, SUSPECT, YES = "none", "suspect", "yes"
 RANK = {NONE: 0, SUSPECT: 1, YES: 2}
@@ -57,6 +59,7 @@ class Change(NamedTuple):
     after: str | None
     added: list[tuple[int, str]]
     removed: list[tuple[int, str]]
+    known: frozenset[str] = frozenset()  # for a new lock file: the sources the repo's other lock files use
 
 
 # Paths. Matching ignores case. A rename is a deletion plus an addition, so it cannot hide a path.
@@ -77,8 +80,11 @@ WORKFLOW = re.compile(r"^\.github/(workflows|actions)/|(^|/)action\.ya?ml$")
 PROSE = re.compile(r"\.(md|mdx|txt|rst|canvas)$")
 TESTS = re.compile(r"(^|/)(tests?|__tests__|[^/]*-e2e|e2e|fixtures|stories)/|\.(test|spec|stories)\.[a-z]+$|(^|/)test_[^/]+\.py$")
 LOCKS = re.compile(r"(^|/)(pnpm-lock\.yaml|package-lock\.json|uv\.lock|\.terraform\.lock\.hcl)$")
+OTHER_LOCKS = re.compile(
+    r"(^|/)(pnpm-lock[^/]*\.ya?ml|npm-shrinkwrap\.json|go\.sum|package\.resolved|bun\.lockb|pylock[^/]*\.toml"
+    r"|(yarn|bun|deno|poetry|pdm|pipfile|cargo|gemfile|composer|flake|pubspec|podfile|mix)\.lock)$")
 
-# Lines, added or removed, outside prose, tests and lock files.
+# Lines, added or removed, outside prose, tests and the lock files read below.
 
 SUSPECT_LINES = [
     ("volume or stored data", re.compile(
@@ -199,7 +205,256 @@ def config_hits(change: Change) -> list[Hit]:
     return [Hit(SUSPECT, change.path, 0, "agent config, removal only")] if removed else []
 
 
+# Lock files. The model never sees their contents, so the list reads them. A shape that is not
+# recognised raises, and the file needs the owner; nothing is skipped in silence.
+
+class Lock(NamedTuple):
+    sources: set[str]
+    pins: dict[tuple[str, str], set[str]]  # (package, version): the addresses and hashes recorded for it
+
+
+def need(ok: object, what: str) -> None:
+    if not ok:
+        raise ValueError(what)
+
+
+def text_or_none(value: object) -> str | None:
+    need(value is None or isinstance(value, str), "not text")
+    return value
+
+
+def file_source(url: str, expected: str) -> str:
+    """Where a file comes from: the registry when the address ends as `expected`, else the whole address."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        return url.split("#")[0]
+    path = unquote(parts.path)
+    if expected and path.endswith(expected) and not parts.query and not parts.fragment:
+        return f"{parts.scheme}://{parts.netloc}{path.removesuffix(expected)}"
+    return url
+
+
+def npm_file(name: str, version: str) -> str:
+    return f"/{name}/-/{name.rsplit('/', 1)[-1]}-{version}.tgz"
+
+
+def npm_lock(text: str) -> Lock:
+    data = json.loads(text)
+    need(isinstance(data, dict) and data.get("lockfileVersion") == 3 and isinstance(data.get("packages"), dict), "version")
+    need("dependencies" not in data, "older package list")
+    lock = Lock(set(), {})
+    for key, item in data["packages"].items():
+        need(isinstance(item, dict), "package")
+        address, digest = text_or_none(item.get("resolved")), text_or_none(item.get("integrity"))
+        if not key or (item.get("inBundle") is True and not address):
+            continue
+        if item.get("link") is True or "node_modules/" not in key:
+            lock.sources.add("local path " + (address or key))
+            continue
+        name = key.rsplit("node_modules/", 1)[1]  # an alias keeps this name and has the real one in `name`
+        version = text_or_none(item.get("version")) or ""
+        source = file_source(address, npm_file(text_or_none(item.get("name")) or name, version)) if address else "a package without an address"
+        if not digest and not source.startswith("git"):
+            source += " without a hash"
+        lock.sources.add(source)
+        lock.pins.setdefault((name, version), set()).add(f"{address} {digest}")
+    return lock
+
+
+PNPM_TOP = re.compile(r"([A-Za-z]+):(?: (.*))?")
+PNPM_KEY = re.compile(r"  (?:'([^'\"\\]+)'|([\w][^'\"\\\s:#]*(?::[^'\"\\\s:#]+)*)):(?: \{\})?")
+PNPM_FIELD = re.compile(r"    ([A-Za-z]+):(?: (.*))?")
+PNPM_PAIR = re.compile(r"([A-Za-z]+): (?:'([^'\\]*)'|([^\s'\"{},\[\]&*!|>%@`][^\s'\"{},\[\]]*))")
+
+
+def pnpm_lock(text: str) -> Lock:
+    """Only the exact layout pnpm writes, because the standard library has no YAML reader."""
+    need(not re.search(r"[^\n\x20-\x7e\xa0-\u2027\u202a-\ufefe\uff00-\ufffd\U00010000-\U0010ffff]", text), "control character")
+    lock = Lock(set(), {})
+    for document in re.split(r"^---$", text, flags=re.M):
+        if document.strip():
+            pnpm_document(document, lock)
+    need(lock.pins or "lockfileVersion" in text, "empty")
+    return lock
+
+
+def pnpm_document(text: str, lock: Lock) -> None:
+    sections: dict[str, list[str]] = {}
+    lines: list[str] = []
+    for line in text.split("\n"):
+        if line and not line.startswith(" "):
+            top = PNPM_TOP.fullmatch(line)
+            need(top and top[1] not in sections, "top level")
+            lines = sections[top[1]] = []
+            if top[1] == "lockfileVersion":
+                need(top[2] == "'9.0'", "version")
+            elif top[1] in ("importers", "packages", "snapshots"):
+                need(top[2] in (None, "{}"), "section")
+        elif line.strip():
+            need(sections, "indent")
+            lines.append(line)
+    need("lockfileVersion" in sections, "version")
+
+    links, members, member = [], set(), "."
+    for section in ("importers", "snapshots"):
+        member = "."
+        for line in sections.get(section, []):
+            if section == "importers" and re.match(r"  \S", line):
+                key = PNPM_KEY.fullmatch(line) or re.fullmatch(r"  ((\.[^\s:'\"]*)):(?: \{\})?", line)
+                need(key, "importer")
+                member = key[1] or key[2]
+                members.add(posixpath.normpath(member))
+            elif "link:" in line and not re.match(r"\s+specifier: ", line):
+                link = re.fullmatch(r"\s+(?:'[^']+'|[^\s:'\"]+): '?link:([^\s'\"]+)'?", line)
+                need(link, "link")
+                links.append(posixpath.normpath(posixpath.join(member, link[1])))
+
+    packages: dict[str, dict[str, str] | None] = {}
+    name = ""
+    for line in sections.get("packages", []):
+        if re.match(r"  \S", line):
+            key = PNPM_KEY.fullmatch(line)
+            need(key and (key[1] or key[2]) not in packages, "package")
+            name = key[1] or key[2]
+            packages[name] = None
+        elif re.match(r"    \S", line):
+            field = PNPM_FIELD.fullmatch(line)
+            need(name and field, "field")
+            if field[1] == "resolution":
+                need(packages[name] is None and field[2] and re.fullmatch(r"\{.+\}", field[2]), "resolution")
+                pairs = [PNPM_PAIR.fullmatch(part) for part in field[2][1:-1].split(", ")]
+                need(all(pairs), "resolution")
+                packages[name] = {m[1]: m[2] if m[2] is not None else m[3] for m in pairs}
+                need(len(packages[name]) == len(pairs), "resolution")
+        else:
+            need(name and line.startswith("      "), "indent")
+
+    for key, found in packages.items():
+        need(found, "no resolution")
+        package, _, version = key[1:].partition("@")
+        package = key[0] + package
+        kind = found.get("type", "")
+        need(version and set(found) <= {"integrity", "tarball", "type", "repo", "commit", "path", "directory", "gitHosted"}, "resolution")
+        if "directory" in found:
+            links.append(posixpath.normpath(found["directory"]))
+            source = ""
+        elif kind == "git":
+            need("repo" in found and "commit" in found, "git")
+            source = "git " + found["repo"]
+        elif "tarball" in found:
+            source = file_source(found["tarball"], npm_file(package, version))
+        else:
+            need(not kind and "integrity" in found and re.match(r"\d", version), "resolution")
+            source = NPM_REGISTRY
+        if source and kind != "git" and "integrity" not in found:
+            source += " without a hash"
+        if source:
+            lock.sources.add(source)
+        lock.pins.setdefault((package, version), set()).add(json.dumps(found, sort_keys=True))
+    # A link to a package of this workspace is this repo's own code, which the reviewers read.
+    lock.sources.update("local path " + path for path in links if path not in members)
+
+
+NPM_REGISTRY = "https://registry.npmjs.org"
+
+
+def uv_lock(text: str) -> Lock:
+    data = tomllib.loads(text)
+    need(data.get("version") == 1 and isinstance(data.get("package", []), list), "version")
+    lock = Lock(set(), {})
+    for item in data.get("package", []):
+        name, version, origin = item["name"], item.get("version", ""), item["source"]
+        need(isinstance(name, str) and isinstance(version, str) and isinstance(origin, dict), "package")
+        kinds = [k for k in ("registry", "git", "url", "path", "directory", "editable", "virtual") if k in origin]
+        need(len(kinds) == 1 and isinstance(origin[kinds[0]], str), "source")
+        kind, place = kinds[0], origin[kinds[0]]
+        pins = lock.pins.setdefault((name, version), set())
+        pins.add(f"{kind} {place}")
+        if kind == "git":
+            place = re.split(r"[?#]", place)[0]
+        if kind in ("directory", "editable", "virtual", "path"):
+            if place != ".":
+                lock.sources.add("local path " + place)
+        else:
+            lock.sources.add(("git " if kind == "git" else "") + place)
+        files = item.get("wheels", []) + ([item["sdist"]] if "sdist" in item else [])
+        need(files or kind != "registry", "no files")
+        for file in files:
+            address = file.get("url") or file.get("path") or ("" if kind != "registry" else None)
+            need(isinstance(address, str), "file")
+            digest = text_or_none(file.get("hash"))
+            source = place
+            if address:
+                base = unquote(urlsplit(address).path).rsplit("/", 1)[-1]
+                same = re.sub(r"[-_.]+", "_", base).lower().startswith(re.sub(r"[-_.]+", "_", name).lower() + "_")
+                parts = urlsplit(address)
+                source = f"{parts.scheme}://{parts.netloc}" if same and parts.scheme in ("http", "https") else address
+            if kind == "registry":
+                lock.sources.add(source)
+            if not digest:
+                lock.sources.add(source + " without a hash")
+            pins.add(f"{address} {digest}")
+    return lock
+
+
+def terraform_lock(text: str) -> Lock:
+    lock = Lock(set(), {})
+    block = re.compile(
+        r'provider "([\w./-]+)" \{\n  version +=  ?"([^"\\]+)"\n(?:  constraints +=  ?"[^"\\]*"\n)?'
+        r'(?:  hashes +=  ?\[\n((?:    "[\w:+/=]+",\n)*)  \]\n)?\}\n')
+    rest = re.sub(r"^#.*\n", "", text if text.endswith("\n") else text + "\n", flags=re.M)
+    for name, version, hashes in block.findall(rest):
+        need(name not in lock.sources, "provider twice")
+        lock.sources.add(name)
+        lock.pins[name, version] = set(re.findall(r'"([^"]+)"', hashes))
+        if not hashes:
+            lock.sources.add(name + " without a hash")
+    need(not block.sub("", rest).strip(), "layout")
+    return lock
+
+
+LOCK_READERS = {"package-lock.json": npm_lock, "pnpm-lock.yaml": pnpm_lock, "uv.lock": uv_lock,
+                ".terraform.lock.hcl": terraform_lock}
+
+
+def read_lock(path: str, text: str | None) -> Lock:
+    reader = LOCK_READERS.get(posixpath.basename(path).lower())
+    try:
+        need(reader and text is not None, "unknown kind")
+        return reader(text)
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
+        raise ValueError(f"lock file: {exc}") from exc
+
+
+def lock_hits(change: Change) -> list[Hit]:
+    if change.after is None and change.before is not None:
+        return []
+    try:
+        after = read_lock(change.path, change.after)
+        before = Lock(set(change.known), {}) if change.before is None else read_lock(change.path, change.before)
+    except ValueError:
+        return [Hit(YES, change.path, 0, "lock file that cannot be read")]
+    hits = []
+    if new := sorted(after.sources - before.sources):
+        shown = re.sub(r"[^\w./@:+ -]", "?", new[0])[:100]
+        hits.append(Hit(YES, change.path, 0, f"new package source: {shown}" + (f" and {len(new) - 1} more" if new[1:] else "")))
+    more_is_fine = change.path.lower().endswith(".terraform.lock.hcl")  # hashes for more platforms
+    moved = sorted(name for (name, version), pins in after.pins.items() if (old := before.pins.get((name, version))) is not None
+                   and ((old - pins) if more_is_fine else (pins - old)))
+    if moved:
+        shown = re.sub(r"[^\w./@+-]", "?", moved[0])[:100]
+        hits.append(Hit(YES, change.path, 0, f"same version, other address or hash: {shown}"
+                        + (f" and {len(moved) - 1} more" if moved[1:] else "")))
+    return hits
+
+
 def change_hits(change: Change) -> list[Hit]:
+    path = change.path.lower()
+    locked = lock_hits(change) if LOCKS.search(path) or OTHER_LOCKS.search(path) else []
+    return locked + path_hits(change)
+
+
+def path_hits(change: Change) -> list[Hit]:
     path = change.path.lower()
     if REVIEW_RULES.search(path) or path in POLICY_FILES:
         return [Hit(YES, change.path, 0, "review rules")]
@@ -256,6 +511,17 @@ def changed_lines(patch: str) -> tuple[list[tuple[int, str]], list[tuple[int, st
     return added, removed
 
 
+def known_sources(cwd: str, commit: str) -> frozenset[str]:
+    found: set[str] = set()
+    for path in git(cwd, "ls-tree", "-r", "-z", "--name-only", commit).split("\0"):
+        if LOCKS.search(path.lower()):
+            try:
+                found |= read_lock(path, git(cwd, "cat-file", "blob", f"{commit}:{path}")).sources
+            except ValueError:
+                continue
+    return frozenset(found)
+
+
 def read_changes(cwd: str, base: str, head: str) -> list[Change]:
     fork = git(cwd, "merge-base", base, head).strip()
     raw = git(cwd, "diff", "--raw", "-z", "--no-renames", "--no-ext-diff", "--abbrev=40", fork, head)
@@ -267,7 +533,8 @@ def read_changes(cwd: str, base: str, head: str) -> list[Change]:
         before, after = (None if link or not oid.strip("0") else git(cwd, "cat-file", "blob", oid) for oid in (old, new))
         patch = git(cwd, "diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--text", "-U0", fork, head, "--",
                     f":(literal,top){path}")
-        changes.append(Change(path, before, after, *changed_lines(patch)))
+        fresh = before is None and after is not None and LOCKS.search(path.lower())
+        changes.append(Change(path, before, after, *changed_lines(patch), known_sources(cwd, fork) if fresh else frozenset()))
     return changes
 
 

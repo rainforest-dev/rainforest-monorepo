@@ -54,7 +54,10 @@ must agree that the cause is gone.
 make the answer stricter:
 
 - `yes`: the answer is `yes`, whatever any reviewer says. It covers agent instructions, agent
-  settings that gain something, the review rules, and CI that gains a permission or a secret;
+  settings that gain something, the review rules, CI that gains a permission or a secret, and a
+  lock file that gains a package source, changes the address or hash of a version it already had,
+  or cannot be read. A new lock file may use the sources of the repo's other lock files, and a
+  Terraform lock file may gain hashes for more platforms;
 - `suspect`: the second reviewer looks even when the first said `no`. It covers volumes, generated
   passwords, tunnel, DNS and Access, network ranges, login settings, new HTTP methods, skill code
   and every other workflow change;
