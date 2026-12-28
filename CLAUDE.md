@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Nx 23.2.1 monorepo using pnpm workspaces (pnpm@11.7.0):
 
 - **apps/personal-website** - Astro 6 + SSR personal website (primary app), deployed on Vercel
-- **apps/personal-website-e2e** - Playwright e2e tests against `nx dev personal-website` (the Vercel adapter has no local preview): the theme switch, the portfolio `?tech=` filter in both languages, and the WebMCP site tools through a stand-in `document.modelContext`
+- **apps/personal-website-e2e** - Playwright e2e tests against `nx dev personal-website` (the Vercel adapter has no local preview): the theme switch, the portfolio `?tech=` filter in both languages, every WebMCP site tool through a stand-in `document.modelContext` (schema rejection included), and `/lab/agent` (its tool table matches what the page registers, the no-WebMCP status, the demo video)
 - **apps/personal-liff** - Next.js 16 LINE LIFF app (dev port 9000, self-signed HTTPS via `--experimental-https`)
 - **apps/personal-liff-e2e** - Playwright e2e tests
 - **apps/personal-calibre** - Next.js Calibre library browser, shipped as a Docker image
@@ -326,6 +326,14 @@ import '@rainforest-dev/rainforest-ui/lit/design-system/colors';
 // Function import
 import { sourceColorFromImageBytes } from '@rainforest-dev/rainforest-ui';
 ```
+
+### Screenshots on a PR
+
+A PR whose change is visible carries before/after screenshots **in its body**: `gh pr create` or
+`gh pr edit` with `--body-file` and `--attach`, each image referenced where it belongs. They are
+never committed, not even to the PR branch for a later commit to delete. The full procedure and
+the capture rules (outside the repo, shrunk, fixture data only) are in AGENTS.md, "Attaching
+screenshots to a PR".
 
 ### Debugging Build Issues
 

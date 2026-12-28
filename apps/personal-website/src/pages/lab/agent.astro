@@ -5,9 +5,8 @@
 export const prerender = true;
 
 import Layout from '@layouts/index.astro';
-import { createSiteTools } from '@utils/site-tools';
+import { agentToolSummaries } from '@utils/agent-tools';
 
-import { PROFILE_TOOLS } from '@/mcp/catalog';
 import { MCP_TOOLS } from '@/mcp/handler';
 
 const DEMO_VIDEO: string | undefined = '/lab/agent-demo.mp4';
@@ -15,19 +14,8 @@ const DEMO_VIDEO: string | undefined = '/lab/agent-demo.mp4';
 const site = Astro.site ?? new URL('https://rainforest.tools');
 const mcpEndpoint = new URL('/mcp', site).href;
 
-// The descriptors only; nothing here touches the DOM until a tool runs.
-const pageTools = [
-  ...PROFILE_TOOLS.map((tool) => ({
-    name: tool.name,
-    description: tool.description,
-    kind: 'read',
-  })),
-  ...createSiteTools({ records: [] }).map((tool) => ({
-    name: tool.name,
-    description: tool.description,
-    kind: tool.annotations?.readOnlyHint === false ? 'ui' : 'read',
-  })),
-];
+// The same list the command palette registers; nothing here touches the DOM.
+const pageTools = agentToolSummaries();
 ---
 
 <Layout

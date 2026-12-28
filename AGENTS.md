@@ -58,16 +58,27 @@ a new state, a layout fix. It does **not** belong in the repository: binaries,
 especially multi-MB GIFs, bloat git history permanently and cannot be removed
 from it later.
 
-`gh` 2.101 and later uploads attachments itself, so this is one command:
+Put the screenshots in the **PR body**, not in a comment and never in a commit
+(not even one that a later commit deletes: the blobs stay in history).
+`gh` 2.101 and later uploads attachments itself, and `gh pr create` and
+`gh pr edit` take `--attach` next to `--body-file`:
 
 ```bash
-gh pr comment <number> --body "What the screenshots show, and that they come from fixture data." \
+# body.md references each image where it belongs, e.g.
+#   ## Screenshots
+#   ![Week index with two fixture weeks](./index.jpg)
+gh pr create --draft --title "..." --body-file body.md \
   --attach './index.jpg#Week index with two fixture weeks' \
   --attach './week.jpg#Week page with photos inline'
+
+# Adding them to a PR that already exists: edit its body the same way.
+gh pr edit <number> --body-file body.md --attach './after.jpg#After'
 ```
 
-The text after `#` is the alt text. Up to 50 files per command; a body that already
-references `![alt](./index.jpg)` gets that reference rewritten to the uploaded asset.
+Each `![alt](./file)` reference in the body that matches an `--attach` path is
+rewritten in place to the uploaded asset; attachments the body does not
+reference are appended at its end. The text after `#` is the alt text. A
+before/after pair goes in the body as a pair, before first.
 
 Capture to a path **outside** the repo. Shrink first when the image is large:
 `sips -Z 1100` caps the longest side (so crop a tall full-page capture with
@@ -75,4 +86,5 @@ Capture to a path **outside** the repo. Shrink first when the image is large:
 personal data in a screenshot that goes on a public PR; use fixture data.
 
 The browser-upload procedure this section used to describe predates `--attach`
-and is no longer needed.
+and is no longer needed, and so is committing screenshots to the PR branch and
+deleting them in the next commit.
